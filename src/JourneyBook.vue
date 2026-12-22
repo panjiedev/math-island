@@ -4,12 +4,15 @@ import {level,type Save} from './progress'
 import {missions,progressOf,skins,statusOf,type Mission} from './journey'
 import {eventInfo} from './encounters'
 import Icon from './Icon.vue'
+import SailIcon from './SailIcon.vue'
+import SeaRelic from './SeaRelic.vue'
+import {islands,shores} from './ocean'
 import QuestArt from './QuestArt.vue'
 
 const props=defineProps<{save:Save;rank:string}>()
-const emit=defineEmits<{choose:[mission:Mission];event:[]}>()
+const emit=defineEmits<{choose:[mission:Mission];event:[];chart:[]}>()
 const lv=computed(()=>level(props.save))
-const next=computed(()=>missions.find(m=>m.level>lv.value))
+const next=computed(()=>missions.find(m=>m.level>lv.value)??(lv.value<8?shores.volcano:null))
 const priority={ready:0,open:1,locked:2,done:3}
 const list=computed(()=>missions.map(m=>{
   const status=statusOf(props.save,m)
@@ -27,6 +30,11 @@ const special=computed(()=>props.save.journey.enabled&&props.save.journey.active
      <div class="xp"><i :style="{width:save.xp%100+'%'}"></i></div>
      <p>{{next?'再得 '+(100-save.xp%100)+' 经验，解锁「'+next.name+'」':'全部任务已开放，继续探索海岛吧！'}}</p>
    </div>
+   <button class="shelf" data-sea-journal @click="emit('chart')">
+     <SailIcon/><span>群岛远航<small>守护 {{islands.filter(k=>save.ocean.areas[k].clears).length}} / 3 座岛</small></span>
+     <SeaRelic v-for="id in islands" :key="id" :id="id" :class="{missing:!save.ocean.areas[id].clears}" :title="shores[id].relic"/>
+     <Icon name="arrow"/>
+   </button>
    <button v-if="special" data-book-event class="surprise" @click="emit('event')">
      <QuestArt :type="special.id"/><span>岛上奇遇 · {{eventInfo[special.id].name}}</span><Icon name="arrow"/>
    </button>
@@ -53,6 +61,12 @@ const special=computed(()=>props.save.journey.enabled&&props.save.journey.active
  </section>
 </template>
 <style scoped>
+.shelf{display:flex;align-items:center;gap:4px;border:2px solid #acd6de;background:linear-gradient(100deg,#d6f8ff,#fff8d9);border-radius:14px;padding:6px 10px;width:100%;margin-top:12px}
+.shelf .sea-relic,.shelf .sail-icon{width:clamp(30px,8vw,43px);height:42px}
+.shelf span{margin-right:auto;text-align:left;font-size:14px}
+.shelf small{display:block;font-size:11px;color:#386175}
+.shelf .missing{filter:grayscale(1);opacity:.39}
+@media(max-width:360px){.shelf{padding:4px;gap:1px}}
 .journey{padding:17px 20px 22px}
 .rank-view{border-radius:17px;padding:14px 19px;color:#fffde7;background:linear-gradient(95deg,#053a5a 6%,#035161e6 51%,#094b540f),url('/art/island.png') 50% 20%/cover;box-shadow:inset 0 0 0 2px #21596b;text-shadow:0 1px 3px #073949}
 .rank-view>div:first-child,.log-head,.surprise,.chapter,.prize,.earned,.prize span{display:flex;align-items:center}

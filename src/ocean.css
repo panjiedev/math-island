@@ -1,0 +1,48 @@
+.ocean-link,.credit-link{display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:6px}
+.ocean-link{position:absolute;bottom:calc(var(--bottom) + 13px);left:calc(var(--left) + 219px);background:linear-gradient(#effeff,#8bdafb);padding:0 14px 0 48px;height:47px;font-size:17px;font-weight:900;border:2px solid #173c56;box-shadow:0 4px #123d60,inset 0 0 0 2px #edfbff,0 9px 12px #003c505e;border-radius:18px;letter-spacing:.04em}
+.ocean-link .sail-icon{position:absolute;left:-11px;bottom:0;width:59px;height:59px;filter:drop-shadow(0 2px 1px #04283e50);animation:rock-ship 4s ease-in-out infinite}
+@keyframes rock-ship{0%,100%{rotate:5deg}50%{rotate:-7deg}}
+.tools .reward-art{width:88%;height:88%}
+.tools button[data-shop-open] i{background:#4875a6;color:white;font:bold 13px/19px Arial}
+.credit-link{margin:8px auto;background:#ffecb3;color:#794515;padding:1px 12px;border-radius:16px;font-size:15px}
+.credit-link .reward-art{width:32px;height:32px}
+@media(max-width:1100px){
+ nav.tools{gap:9px}
+ .ocean-link{height:40px;left:calc(var(--left) + 198px);padding:0 10px 0 36px;font-size:14px}
+ .ocean-link .sail-icon{width:45px;height:45px}
+}
+@media(max-width:990px),(max-height:580px){
+ .ocean-link{left:calc(var(--left) + 178px)}
+}
+@media(max-width:825px) and (min-height:541px){
+ .ocean-link{top:calc(var(--top) + 80px);bottom:auto;right:calc(var(--right) + 8px);left:auto;height:35px}
+}
+@media(max-width:620px) and (orientation:portrait){
+ .journey-link,.chest-cta,.ocean-link{top:calc(var(--top) + 70px);font-size:13px;letter-spacing:0;height:34px;padding:0 8px 0 30px}
+ .journey-link{left:4.5%}
+ .journey-link .quest-art,.chest-cta .relic-art,.ocean-link .sail-icon{width:41px;height:41px;left:-10px}
+ .ocean-link{right:4%;left:auto;bottom:auto}
+ .chest-cta{left:50%}
+ .chest-cta b{display:none}
+ nav.tools{gap:7px;zoom:.8}
+}
+@media(max-width:375px){
+ nav.tools{gap:5px;zoom:.7}
+ .ocean-link,.journey-link,.chest-cta{font-size:12px;padding:0 6px 0 27px}
+ .ocean-link .sail-icon,.journey-link .quest-art,.chest-cta .relic-art{width:36px;height:36px}
+ .ocean-link,.journey-link,.chest-cta{top:calc(var(--top) + 58px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .ocean-link{bottom:calc(var(--bottom) + 7px);left:calc(var(--left) + 145px);height:32px;font-size:13px}
+ .ocean-link .sail-icon{width:41px;height:41px}
+ .credit-link{font-size:13px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .ocean-link{left:calc(var(--left) + 109px)}
+}
+@media(max-width:580px) and (orientation:landscape){
+ .ocean-link{height:28px;left:calc(var(--left) + 102px);font-size:12px;padding-left:27px}
+ .ocean-link .sail-icon{width:35px;height:35px}
+ .chest-cta{left:53%;font-size:12px;padding-left:25px}
+ .chest-cta .relic-art{width:35px;height:35px}
+}

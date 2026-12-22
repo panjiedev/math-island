@@ -1,3 +1,5 @@
+import {newOcean,restoreOcean,type Ocean} from './ocean.ts'
+import {newWallet,restoreWallet,earnPoints,type Wallet} from './rewards.ts'
 import {newJourney,restoreJourney,rankOf,type Journey} from './journey.ts'
 import {newExpedition,restoreExpedition,type Expedition} from './treasure.ts'
 import { ids, makeQuestion, type Place, type Question } from './math.ts'
@@ -9,13 +11,13 @@ export type Attempt = {
 export type Mistake = {place:Place;kind:number;seed:number;skill:string;text:string;answer:string;unit:string;first:string}
 export type PartialQuest={scores:boolean[];coins:number;seed:number;choices:string[];hint:boolean}
 export type Save = {
-  syllabus:2; journey:Journey; adventure:Expedition; version:1; coins:number; xp:number; badges:Place[]; records:Attempt[]; mistakes:Mistake[];
+  ocean:Ocean;wallet:Wallet;syllabus:2; journey:Journey; adventure:Expedition; version:1; coins:number; xp:number; badges:Place[]; records:Attempt[]; mistakes:Mistake[];
   correct:number; count:number; feed:number; owned:string[]; accessory:string; sound:boolean;
   encounter:boolean; cleared:number; selfSolve:boolean; pending:Partial<Record<Place,PartialQuest>>
 }
 export const key='math-island.grade4.v1'
 export function initial():Save {
-  return {syllabus:2,journey:newJourney(),adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
+  return {ocean:newOcean(),wallet:newWallet(),syllabus:2,journey:newJourney(),adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
     owned:['basic'],accessory:'basic',sound:true,encounter:true,cleared:0,selfSolve:false,pending:{}}
 }
 export function readSave(raw:string|null):Save {
@@ -36,7 +38,15 @@ export function readSave(raw:string|null):Save {
       pending[id]=data.syllabus===2?p:{...p,choices:[],hint:false}
     }
   }
-  return {...initial(),...data,pending,syllabus:2,journey:restoreJourney(data.journey),adventure:restoreExpedition(data.adventure)}
+  const wallet=restoreWallet(data.wallet)
+  const adventure=restoreExpedition(data.adventure)
+  if(data.wallet===undefined){
+    const n=new Set(data.badges).size
+    const points=10*n+3*Math.max(0,data.cleared-n)+10*adventure.cycle
+    if(points>0)earnPoints(wallet,points,'往期通关积分补发')
+  }
+  return {...initial(),...data,pending,syllabus:2,journey:restoreJourney(data.journey),adventure,
+    ocean:restoreOcean(data.ocean,data.xp),wallet}
 }
 export const level=(s:Save)=>rankOf(s.xp)
 export function answer(s:Save,a:Attempt) {
@@ -59,6 +69,7 @@ export function award(s:Save,place:Place) {
   s.coins+=fresh?25:10
   s.xp+=fresh?30:10
   s.cleared++
+  earnPoints(s.wallet,fresh?10:3,fresh?'主岛委托 · 首次通关':'主岛委托 · 再次通关')
   return fresh
 }
 export function variant(m:Mistake,seed:number):{q:Question;seed:number} {

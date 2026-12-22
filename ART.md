@@ -7,3 +7,20 @@
 
 角色、伙伴和影怪为直接编写的 SVG，位于 [public/art](public/art)。题目插图由 [MathArt.vue](src/MathArt.vue) 根据题目参数绘制。地图交互点依据 1672 × 941 坐标系在 [places.ts](src/places.ts) 定义。
 
+## 群岛远航地图
+
+三座岛的背景各自使用内置图像生成工具绘制，任务点和角色在 [IslandField.vue](src/IslandField.vue) 中叠加。BOSS、奖品及岛屿收藏品为原创 SVG。以下为生成背景时使用的共同提示和各岛场景提示。
+
+> Create one premium, finished 2D RPG playable island map background, landscape 16:9. High bird's-eye 3/4 orthographic view, NO sky or horizon. Cozy original anime adventure game world, rich gouache-painted colors, bold crisp warm dark outlines, sunlit chibi landmarks, luminous detail with convincing little cast shadows, readable and beautifully art directed. A single standalone island fills the frame nearly edge to edge, sea with white foam on all sides. CAREFUL composition critical for interactive game. Three clear distinct landmarks only, in a triangle around a LARGE OPEN CENTRAL PATH JUNCTION. A spacious empty flat circular platform in the north center at x50% y26% for a guardian to appear later, backed by an epic natural landmark. A single large whimsical building on the left at x23% y48%. Another building on the right at x77% y48%. A wide winding trail connects these three landmarks to a clear open empty flat plaza in the middle and continues straight down to a short arrival pier at x50% y84%, with a little boat. Keep middle and center bottom unobstructed. The island is uninhabited. Background asset ONLY. Absolutely NO people, creatures, words, text, lettering, labels, numbers, arrows, badges, icons, paths made of dots, UI, borders or watermark.
+
+[coral.png](public/art/coral.png)
+
+> Bright tropical CORAL island: luminous clear turquoise ocean, golden sands, palms, abundant giant pink branching corals and shells around the shoreline, tropical flowers, colorful cliffs. Left building is a pearl farm with a giant open lavender seashell with a single huge glowing white pearl. Right is an adorable mint seaside shop under a red-and-ivory striped awning, shells in baskets, starfish decorations. Northern circular platform of sand and engraved sea tiles backed by a majestic coral-encrusted pink rock arch and little waterfalls. Warm sunny vacation mood. Wide gentle cream sand walkways.
+
+[ice.png](public/art/ice.png)
+
+> Magical aurora ICE island: deep sparkling sapphire and violet sea with ice floes, brilliant icy blue cliffs, snowy fir trees, aurora-colored crystals. Left landmark is an arched suspended timber and turquoise ice block bridge crossing a little blue chasm between the path and a tiny cottage, prominently visible. Right landmark is an adorable astronomy observatory with a midnight-blue dome, brass telescope, yellow glowing windows. The north platform is a circular frozen arena with a faint snowflake pattern backed by a glacier cave framed with huge faceted blue crystals and aurora green illumination. Cool soft twilight with warm lanterns, vivid and uplifting. Pale blue walkways.
+
+[volcano.png](public/art/volcano.png)
+
+> Cozy volcanic forge island: vibrant orange lava streams flowing beneath basalt pillar cliffs, highlights of lush ruby-red autumn trees and golden grass, patches of jade foliage. Deep teal ocean, steam where lava meets water. Left landmark is a crystal mine entrance framed with timbers and a little rail cart full of shining gold ore. Right landmark is a cute chunky dwarven blacksmith forge building with copper roof, glowing furnace, anvil, pipes and chimney. North is a broad circular flat obsidian platform with a gold stone ring, backed by an epic small glowing volcano and bright orange lava falls to either side. Safe warm tan walkways cross the lava on bridges. Exciting fiery sunset palette, inviting for children.
