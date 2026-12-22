@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>捣蛋小影怪</title>
+  <defs>
+    <radialGradient id="fur" cx=".4" cy=".1" r=".93">
+      <stop stop-color="#965bea"/><stop offset=".38" stop-color="#6437bd"/>
+      <stop offset=".74" stop-color="#3a236f"/><stop offset=".95" stop-color="#241845"/><stop offset="1" stop-color="#643ebe"/>
+    </radialGradient>
+    <radialGradient id="mask" cx=".5" cy=".4">
+      <stop stop-color="#161328"/><stop offset=".82" stop-color="#241b44"/><stop offset="1" stop-color="#2e175d"/>
+    </radialGradient>
+    <linearGradient id="flame" x2=".5" y2="1">
+      <stop stop-color="#f5afff"/><stop offset=".4" stop-color="#ac55ed"/><stop offset="1" stop-color="#7338da"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".12" y2="1">
+      <stop stop-color="#ff8724"/><stop offset=".44" stop-color="#ffd829"/><stop offset="1" stop-color="#fff795"/>
+    </linearGradient>
+    <g id="claw">
+      <path d="M25 73Q30 84 44 86L40 98Q20 107 8 90L12 89C3 83 3 72 7 71Q12 70 15 77Q10 65 15 65Q21 66 24 77Z" fill="url(#fur)"/>
+      <path d="M20 80Q17 85 22 89" stroke="#a95deb" fill="none" stroke-width="2.5"/>
+    </g>
+    <path id="star" d="M0-9L2-3L7 0L2 2L0 9L-2 2L-7 0L-2-3Z"/>
+  </defs>
+  <g stroke="#251739" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M29 67Q27 94 43 105L34 106Q50 119 68 112C75 122 89 128 106 119Q94 119 94 110Q108 117 115 104Q97 109 100 88L95 59Z" fill="url(#fur)"/>
+    <path d="M53 96Q74 90 85 81L89 96Q86 108 94 117Q83 117 74 105Q68 111 55 109L63 104Z" fill="#7143c3" stroke="none"/>
+    <path d="M70 98Q81 91 80 103L77 101L80 108Q73 102 70 98Z" fill="#ac66f0" stroke="none"/>
+    <use href="#claw"/>
+    <g transform="translate(128 0) scale(-1 1)">
+      <use href="#claw"/>
+    </g>
+    <g transform="rotate(6 64 59)">
+      <!-- Star-tipped horns -->
+      <path d="M22 46Q6 28 21 12Q21 24 45 27Q49 16 67 17L61 22Q78 15 88 24Q108 17 105 5Q121 18 111 43L117 41L111 55Q120 70 107 81L110 85L99 84Q91 93 78 92Q50 102 29 85L19 85L23 80Q9 68 16 52L11 46Z" fill="url(#fur)"/>
+      <path d="M21 24Q26 30 37 31L24 41Q19 33 21 24ZM95 28Q104 24 109 16Q111 25 105 35Z" fill="url(#flame)" stroke-width="1.8"/>
+      <path d="M35 37Q46 27 61 28" stroke="#ac73f2" stroke-width="5" fill="none"/>
+      <path d="M35 37L39 34" stroke="#eec3ff" stroke-width="4"/>
+      <path d="M87 36L90 37" stroke="#af6beb" stroke-width="3.8"/>
+      <path d="M64 42C75 44 83 33 100 41Q109 47 103 55Q111 67 94 76L98 79Q87 87 73 84Q64 90 53 85Q36 87 29 80L34 78Q16 68 25 53Q18 39 33 39C41 38 52 45 64 42Z" fill="url(#mask)" stroke="none"/>
+      <!-- Eyes -->
+      <path d="M29 46Q40 51 55 54C55 75 24 71 29 46ZM76 54L100 44C106 70 76 73 76 54Z" fill="url(#gold)" stroke="#1f1335" stroke-width="2.8"/>
+      <path d="M36 55L42 57M88 55L94 52" stroke="#ffffcc" stroke-width="3.3"/>
+      <path d="M51 71Q60 73 66 68Q70 72 82 68C77 84 59 88 51 71Z" fill="#e6587c" stroke="#130e26" stroke-width="2.4"/>
+      <path d="M53 72L61 71L58 79ZM73 71L81 69L76 77Z" fill="#fff4ea" stroke-width="1"/>
+      <path d="M33 69L31 72M38 70L37 73M95 68L93 71M100 66L99 69" stroke="#ad508e" stroke-width="2.5"/>
+      <use href="#star" x="65" y="38" fill="url(#flame)" stroke="none"/>
+    </g>
+    <g fill="#db87ff" stroke-width="1.75">
+      <use href="#star" x="16" y="109"/>
+      <use href="#star" x="80" y="10"/>
+    </g>
+    <circle cx="32" cy="119" r="3" fill="#b476f6" stroke-width="2"/>
+  </g>
+</svg>

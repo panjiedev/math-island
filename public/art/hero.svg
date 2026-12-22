@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>小小探险家</title>
+  <defs>
+    <linearGradient id="hat" x2=".16" y2="1">
+      <stop stop-color="#fff7ae"/><stop offset=".23" stop-color="#ffdb60"/>
+      <stop offset=".75" stop-color="#f9ad31"/><stop offset="1" stop-color="#df7320"/>
+    </linearGradient>
+    <linearGradient id="peach" x2=".1" y2="1">
+      <stop stop-color="#ffb36e"/><stop offset=".43" stop-color="#ffe5b7"/>
+      <stop offset=".8" stop-color="#ffe0ac"/><stop offset="1" stop-color="#f8b16f"/>
+    </linearGradient>
+    <linearGradient id="hair" x2=".22" y2="1">
+      <stop stop-color="#6c331c"/><stop offset=".48" stop-color="#a85429"/><stop offset=".85" stop-color="#693025"/><stop offset="1" stop-color="#4d2125"/>
+    </linearGradient>
+    <linearGradient id="teal" x2=".15" y2="1">
+      <stop stop-color="#63e9d7"/><stop offset=".4" stop-color="#16b9b6"/><stop offset="1" stop-color="#16698a"/>
+    </linearGradient>
+    <linearGradient id="silk" x2="0" y2="1">
+      <stop stop-color="#ff9841"/><stop offset=".53" stop-color="#ff5b24"/><stop offset="1" stop-color="#dd2d1d"/>
+    </linearGradient>
+    <radialGradient id="iris" cx=".55" cy=".9" r=".68">
+      <stop stop-color="#bc6931"/><stop offset=".56" stop-color="#683127"/><stop offset="1" stop-color="#32202a"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".36" y2="1">
+      <stop stop-color="#067388"/><stop offset=".42" stop-color="#159ebc"/>
+      <stop offset=".87" stop-color="#5fe5f1"/><stop offset="1" stop-color="#d7ffff"/>
+    </linearGradient>
+    <g id="lens">
+      <circle r="15.3" fill="#a04e25" stroke-width="3.1"/>
+      <circle r="13" fill="#ffce65" stroke="#653725" stroke-width="1.6"/>
+      <circle r="10.2" fill="url(#glass)" stroke-width="2"/>
+      <path d="M-8 4L2-9Q4-9 6-7L-5 7ZM-1 9L8-5L9-2L1 9Z" fill="#c3fdff" stroke="none" opacity=".72"/>
+      <ellipse cx="-3.5" cy="-5.8" rx="3.6" ry="2.1" fill="#fff" stroke="none" transform="rotate(-31 -3.5 -5.8)"/>
+      <path d="M-11.8-5.5Q-8-13-1-13" stroke="#fff7be" fill="none" stroke-width="2.4"/>
+    </g>
+    <g id="eye" stroke="none">
+      <ellipse cy="1.8" rx="6.3" ry="8.3" fill="#fff7e6"/>
+      <ellipse rx="5.65" ry="8.05" fill="url(#iris)"/>
+      <ellipse cx=".45" cy="-.3" rx="3.5" ry="5.1" fill="#2d1c27"/>
+      <circle cx="-1.95" cy="-3.5" r="2.45" fill="white"/>
+      <circle cx="2.2" cy="3.8" r="1.35" fill="#fff8d1"/>
+      <path d="M-6-3Q-4-10 3-7" stroke="#351d23" stroke-width="2" fill="none"/>
+    </g>
+  </defs>
+  <g stroke="#46242a" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Boots, laces and backpack -->
+    <path fill="#264962" d="M47 100L86 99L87 115L71 117L66 110L62 118L45 117Z"/>
+    <path fill="#a94f21" d="M46 110L62 111L61 122Q52 128 36 123Q33 116 45 114ZM71 110L86 108L87 112Q99 113 96 121Q87 126 72 122Z"/>
+    <path d="M38 121Q50 124 59 121M74 120Q85 122 94 119" stroke="#f9c164" stroke-width="2" fill="none"/>
+    <path d="M49 114L55 115M78 113L83 112" stroke="#ffda85" stroke-width="2"/>
+    <rect x="24" y="74" width="31" height="31" rx="7" fill="#b15b25"/>
+    <path d="M23 84Q23 73 32 74L45 75L44 87Q30 91 23 84Z" fill="#ed9b3b"/>
+    <rect x="29" y="84" width="6" height="8" rx="1.7" fill="#ffda63" stroke-width="1.8"/>
+    <!-- Scarf ends -->
+    <path d="M57 80C35 91 26 86 13 92L15 83L5 76Q17 71 32 77L53 74Z" fill="url(#silk)"/>
+    <path d="M40 81Q27 83 16 79" fill="none" stroke="#feab44" stroke-width="2"/>
+    <!-- Hands and jacket -->
+    <path d="M31 97C21 108 37 116 42 105L43 99ZM92 96C103 90 107 103 99 107Q93 110 89 103Z" fill="url(#peach)"/>
+    <path fill="url(#teal)" d="M48 81Q33 83 29 98L42 105L48 98L45 109Q65 116 88 108L86 98L92 104L101 95Q96 84 83 80Z"/>
+    <path d="M33 94L43 99M89 98L97 92M48 106Q62 111 84 105" fill="none" stroke="#a1f5d8" stroke-width="2.8"/>
+    <path d="M50 84Q57 96 51 108M81 85L84 101" fill="none" stroke-width="6.5"/>
+    <path d="M50 84Q57 96 51 108M81 85L84 101" fill="none" stroke="#b85c29" stroke-width="3"/>
+    <path d="M71 91V109" stroke-width="1.8"/>
+    <path d="M51 77L86 79Q94 90 76 93L60 99L59 93Q42 88 51 77Z" fill="url(#silk)"/>
+    <path d="M56 87Q63 91 74 88" stroke="#ffb343" fill="none" stroke-width="2.6"/>
+    <circle cx="70" cy="97" r="6.9" fill="#ffcb4b" stroke-width="2.2"/>
+    <path d="M70 91L71.5 95L76 97L71.5 98L70 102L68.3 98L64 97L68.3 95Z" fill="#fffbd4" stroke="none"/>
+    <!-- Windswept hair and face -->
+    <path d="M22 42C16 53 19 64 14 67Q19 71 25 70L21 77L34 76Q41 87 63 81L96 77L109 79L106 71L115 69Q108 62 110 47Z" fill="url(#hair)"/>
+    <path d="M39 59C25 53 22 73 39 74Q49 85 73 85Q98 85 102 71Q113 66 106 58L101 56L92 34L47 36Z" fill="url(#peach)"/>
+    <path d="M32 64Q36 62 37 68" stroke="#dc8051" stroke-width="2.5" fill="none"/>
+    <path d="M37 65Q39 76 58 80" stroke="#fff4d0" stroke-width="2" fill="none"/>
+    <g fill="#f58669" opacity=".77" stroke="none">
+      <ellipse cx="45" cy="69" rx="7.5" ry="4"/>
+      <ellipse cx="96" cy="68" rx="6" ry="3.8"/>
+    </g>
+    <path d="M42 68l-1 2m5-2l-1 2m50-3l-1 2m5-2l-1 2" stroke="#ffd7a9" stroke-width="1.6"/>
+    <g transform="translate(0 61)">
+      <g>
+        <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 .09;1 1;1 1" dur="4.3s" keyTimes="0;.74;.76;.78;1" repeatCount="indefinite"/>
+        <use href="#eye" x="55"/>
+        <use href="#eye" x="88" y="-1"/>
+      </g>
+    </g>
+    <path d="M66 70Q73 73 79 69Q76 80 71 77Q67 76 66 70Z" fill="#b6423e" stroke-width="2.1"/>
+    <path d="M69 74Q73 72 76 74Q73 79 69 74Z" fill="#ffa996" stroke="none"/>
+    <path d="M23 41Q24 53 30 55L35 51Q31 61 40 66L45 54Q60 49 64 42Q62 49 58 53Q70 53 77 43L87 49L86 44Q95 49 98 56L102 63Q112 51 103 37Z" fill="url(#hair)" stroke-width="2.9"/>
+    <path d="M47 48L53 44M68 47L72 43M92 44L96 47" fill="none" stroke="#de843f" stroke-width="2.3"/>
+    <!-- Pith helmet and goggles -->
+    <path d="M18 38C21 14 38 4 63 4Q102 3 109 37Z" fill="url(#hat)"/>
+    <path d="M26 28Q33 12 54 9" fill="none" stroke="#fff4a7" stroke-width="4.9"/>
+    <path d="M56 7Q42 13 44 29M75 7Q93 11 95 26" stroke="#de9130" stroke-width="1.7" fill="none"/>
+    <path fill="#8c482b" d="M20 28Q57 21 107 25L110 38L18 43Z"/>
+    <path fill="url(#hat)" d="M17 34Q56 25 109 31Q130 40 113 48Q109 50 97 48Q66 40 35 49Q16 55 7 47Q1 40 17 34Z"/>
+    <path d="M11 42Q15 39 26 38M102 34L113 37" fill="none" stroke="#fff3a2" stroke-width="3.1"/>
+    <path d="M17 35C2 29 5 20 6 14Q23 17 25 34Z" fill="url(#teal)" stroke-width="2.4"/>
+    <path d="M17 34L12 24" stroke="#a5ffd6" stroke-width="2.2"/>
+    <g transform="rotate(-3 66 25)">
+      <path d="M51 27Q69 13 85 26" fill="none" stroke-width="10"/>
+      <path d="M51 27Q69 13 85 26" fill="none" stroke="#e5a13a" stroke-width="5"/>
+      <use href="#lens" x="48" y="25"/>
+      <use href="#lens" x="89" y="25"/>
+    </g>
+  </g>
+</svg>

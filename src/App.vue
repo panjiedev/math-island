@@ -1,0 +1,307 @@
+<script setup lang="ts">
+import {computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick} from 'vue'
+import {type Question, type Place, makeQuestion, feedback, sprint} from './math'
+import {locations,order} from './places'
+import {initial, level, key, readSave, answer, award, variant, type Mistake, type Save} from './progress'
+import MapView from './MapView.vue'
+import MathArt from './MathArt.vue'
+import Icon from './Icon.vue'
+import {play} from './sound'
+
+type Panel='map'|'quiz'|'quests'|'help'|'reviews'|'log'|'pet'|'result'
+type Mode='quest'|'review'|'sprint'
+const warning=ref('')
+function load(){
+  try {return readSave(localStorage.getItem(key))}
+  catch {warning.value='原进度暂时无法读取，本次会话不覆盖旧存档。';return initial()}
+}
+const s:Save=reactive(load())
+function persist(){
+  if(warning.value)return
+  try{localStorage.setItem(key,JSON.stringify(s))}
+  catch{warning.value='浏览器不允许保存，进度只保留到本页关闭。'}
+}
+watch(s,persist,{deep:true,flush:'post'})
+const map=ref<InstanceType<typeof MapView>>(),modal=ref<HTMLDialogElement>()
+const panel=ref<Panel>('map'),ready=ref(false),active=ref<Place>('shop'),moving=ref<Place|null>(null)
+const notice=ref(''),mode=ref<Mode>('quest')
+const quest=computed(()=>locations[active.value])
+const done=computed(()=>s.badges.length)
+const petLv=computed(()=>1+Math.floor(s.feed/2))
+const closest=computed(()=>order.find(k=>!s.badges.includes(k)))
+const badges=['启航新手','海风旅人','星光船长','岛屿守护者','远洋探险家']
+const rank=computed(()=>badges[Math.min(4,Math.floor((level(s)-1)/2))])
+const gear=[{id:'basic',name:'原野',price:0,color:'#b3d57b'},{id:'water',name:'海浪',price:50,color:'#26cbe3'},{id:'violet',name:'星云',price:100,color:'#bb84fc'},{id:'sun',name:'日光',price:150,color:'#ffbf17'}]
+const tone=(type:Parameters<typeof play>[0])=>play(type,s.sound)
+let noticeTimer:number
+function toast(msg:string,delay=3000){
+  clearTimeout(noticeTimer);notice.value=msg;noticeTimer=window.setTimeout(()=>notice.value='',delay)
+}
+function open(page:Panel){
+  panel.value=page;notice.value=''
+  nextTick(()=>{
+    const el=modal.value
+    if(page==='map'){el?.close();return}
+    if(!el?.open) el?.showModal()
+    if(el){el.scrollTop=0;el.focus({preventScroll:true})}
+  })
+}
+function close(){
+  if(panel.value==='quiz'||panel.value==='result'){
+    if(mode.value==='review'&&panel.value==='quiz'){open('reviews');return}
+    if(mode.value==='quest')map.value?.home()
+  }
+  open('map')
+}
+function go(id:Place){open('map'); map.value?.travel(id)}
+function travel(id:Place|null){moving.value=id;if(id){notice.value='';tone('move')}}
+function toggleSound(){s.sound=!s.sound;tone('move')}
+function feed(){
+  if(s.coins<15||s.feed>=8)return
+  s.coins-=15;s.feed++;tone('get')
+}
+function wear(item:typeof gear[number]){
+  if(!s.owned.includes(item.id)){
+    if(s.coins<item.price)return
+    s.coins-=item.price;s.owned.push(item.id)
+  }
+  s.accessory=item.id;tone('get')
+}
+const prompt=ref<Question>(makeQuestion('shop',0,1))
+const choices=ref<string[]>([]),hint=ref(false),step=ref(0),reward=ref(0)
+const picked=computed(()=>choices.value.at(-1)??null)
+const correct=computed(()=>picked.value===prompt.value.answer)
+const seed=ref(0)
+let startTime=0
+const randomSeed=()=>Math.floor(Math.random()*2_000_000_000)
+const scores=ref<boolean[]>([]),total=ref(0),justWon=ref(false)
+const pending=s.pending
+const manual=ref(''),boxes=ref(0),answerField=ref<HTMLInputElement>()
+const useManual=computed(()=>s.selfSolve&&mode.value!=='sprint')
+const atShip=computed(()=>prompt.value.place==='dock'&&useManual.value)
+const preview=computed(()=>{
+  if(atShip.value&&!correct.value&&String(boxes.value)!==picked.value)return String(boxes.value)
+  return picked.value
+})
+const isMoney=computed(()=>prompt.value.unit==='元')
+const valid=computed(()=>isMoney.value?/^\d{1,4}(\.\d{1,2})?$/.test(manual.value):/^\d{1,6}$/.test(manual.value))
+function submitManual(){
+  if(correct.value)return
+  if(atShip.value){ select(String(boxes.value)); return }
+  if(!valid.value)return
+  select(isMoney.value?Number(manual.value).toFixed(2):String(Number(manual.value)))
+  if(!correct.value)answerField.value?.select()
+}
+function switchManual(){
+  s.selfSolve=!s.selfSolve; manual.value='';boxes.value=0
+  if(!s.selfSolve&&!correct.value){hint.value=true;remember()}
+}
+function remember(){
+  if(mode.value!=='quest')return
+  pending[active.value]={scores:[...scores.value],coins:total.value,seed:seed.value,choices:[...choices.value],hint:hint.value}
+}
+function ask(q:Question,n:number){
+  seed.value=n;prompt.value=q;choices.value=[];hint.value=false;reward.value=0
+  manual.value='';boxes.value=0
+  startTime=performance.now();open('quiz')
+}
+function enter(id:Place){
+  mode.value='quest';active.value=id
+  const p=pending[id]
+  total.value=p?.coins??0;scores.value=p?.scores.slice()??[];step.value=scores.value.length
+  const n=p?.seed??randomSeed()
+  ask(makeQuestion(id,step.value,n),n)
+  if(p){choices.value=p.choices.slice();hint.value=p.hint}
+  remember()
+}
+function retry(m:Mistake){
+  active.value=m.place;mode.value='review'
+  const v=variant(m,randomSeed())
+  ask(v.q,v.seed)
+}
+function attack(){
+  const n=randomSeed()
+  mode.value='sprint';tone('danger');ask(sprint(n),n)
+}
+function showHint(){hint.value=true;remember();tone('hint')}
+function select(value:string){
+  if(correct.value||panel.value!=='quiz')return
+  if(choices.value.includes(value)&&!useManual.value)return
+  const q=prompt.value
+  choices.value.push(value)
+  if(q.answer!==value){tone('error');remember();return}
+  const first=choices.value[0]!,ok=first===value
+  if(mode.value==='sprint'){
+    reward.value=ok?12:5;s.coins+=reward.value;s.xp+=8
+  }else{
+    reward.value=answer(s,{place:q.place,kind:q.kind,skill:q.skill,seed:seed.value,first,ok,hint:hint.value,
+      tries:choices.value.length,answer:value,text:q.text,unit:q.unit,ms:Math.round(performance.now()-startTime),at:Date.now(),review:mode.value==='review'})
+  }
+  if(mode.value==='quest'){
+    scores.value.push(ok&&!hint.value)
+    total.value+=reward.value
+    if(step.value===2){
+      justWon.value=award(s,active.value);total.value+=justWon.value?25:10
+      delete pending[active.value]
+      tone('win')
+    } else {
+      pending[active.value]={scores:[...scores.value],coins:total.value,seed:randomSeed(),choices:[],hint:false}
+      tone('correct')
+    }
+  }else tone('correct')
+  persist()
+}
+function advance(){
+  if(!correct.value)return
+  if(mode.value==='review'){open('reviews');return}
+  if(mode.value==='sprint'){close();toast('护盾已开启，影怪逃走啦！');return}
+  if(step.value<2)enter(active.value)
+  else {open('result');tone('win')}
+}
+const title=computed(()=>({
+  help:'冒险指南',log:'学习报告',reviews:'错题本',pet:'我的伙伴',quests:'海岛委托',
+  quiz:mode.value==='sprint'?'影怪出没':mode.value==='review'?'换数复练':quest.value.name,
+  map:'数学冒险岛',result:done.value===8&&justWon.value?'灯塔点亮啦！':quest.value.name+' · 委托完成'
+}[panel.value]))
+const report=computed(()=>order.map(id=>{
+  const rows=s.records.filter(r=>r.place===id),count=rows.length
+  const right=rows.filter(r=>r.ok).length
+  return {id,count,rate:count?Math.round(right/count*100):null,help:rows.filter(r=>r.hint).length}
+}))
+function keys(e:KeyboardEvent){
+  if(e.repeat||panel.value!=='quiz')return
+  if(useManual.value&&!correct.value)return
+  if(/^[1-4]$/.test(e.key)){e.preventDefault();select(prompt.value.choices[Number(e.key)-1])}
+  if(e.key==='Enter'&&correct.value){e.preventDefault();advance()}
+}
+onMounted(()=>window.addEventListener('keydown',keys))
+onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(noticeTimer)})
+</script>
+<template>
+<main>
+ <MapView ref="map" :save="s" :paused="panel!=='map'" @move="travel" @ready="ready=true" @enter="enter" @caught="attack" @danger="tone('danger');toast('影怪来了！快跑，或用口算开启护盾！',4500)"/>
+ <div class="shade-screen"></div>
+ <div class="top-left">
+  <button class="identity" aria-label="我的探险家和伙伴" @click="open('pet')">
+   <div class="portrait"><img src="/art/hero.svg" alt=""></div>
+   <div class="who"><strong>数学冒险岛</strong>
+    <span><b>Lv.{{level(s)}}</b><i class="bar"><i :style="{width:(s.xp%100)+'%'}"></i></i></span>
+   </div>
+  </button>
+ </div>
+ <nav class="top-right">
+   <button class="purse" aria-label="金币与装扮" @click="open('pet')"><Icon name="coin"/>{{s.coins}}<i>+</i></button>
+   <button class="round" :aria-label="s.sound?'关闭音效':'打开音效'" @click="toggleSound"><Icon :name="s.sound?'on':'off'"/></button>
+   <button class="round" aria-label="冒险指南" @click="open('help')"><Icon name="help"/></button>
+ </nav>
+ <div v-if="notice||moving||!ready" role="status" class="notice">{{!ready?'正在登岛…':notice||(moving&&'前往'+locations[moving].name+'…')}}</div>
+ <button class="missions" data-quests @click="open('quests')">
+   <Icon name="map"/><span><b>海岛委托</b><em><Icon name="star"/>{{done}} / 8</em></span><Icon name="arrow"/>
+ </button>
+ <div class="tips" v-if="ready&&!moving&&!notice"><Icon name="hand"/><span class="desktop-tip">点击建筑出发　·　方向键移动</span><span class="mobile-tip">滑动地图，点建筑出发</span></div>
+ <nav class="tools">
+  <button data-reviews @click="open('reviews')"><span><Icon name="book"/><i v-if="s.mistakes.length">{{s.mistakes.length}}</i></span>错题本</button>
+  <button @click="open('pet')"><span><img src="/art/pet.svg" alt=""></span>伙伴</button>
+  <button @click="open('log')"><span><Icon name="log"/></span>报告</button>
+ </nav>
+ <div v-if="warning" class="warn">{{warning}}</div>
+ <dialog ref="modal" aria-labelledby="panel-title" @cancel.prevent="close" tabindex="-1" :class="{testing:panel==='quiz',celebrate:panel==='result'}">
+  <template v-if="panel!=='map'">
+   <div class="panel-title">
+    <h2 id="panel-title">{{title}}</h2>
+    <button class="x" data-close @click="close" aria-label="关闭"><Icon name="close"/></button>
+   </div>
+   <section v-if="panel==='quiz'" class="quiz" :data-question="seed" :data-kind="prompt.kind" :data-location="prompt.place">
+    <div class="task-head"><b>{{prompt.skill}}</b><span v-if="mode==='quest'">{{step+1}} / 3</span><span v-if="mode==='sprint'">口算挑战</span><button v-else-if="!correct" class="change" @click="switchManual">{{useManual?'看选项':prompt.place==='dock'?'动手装箱':'自己填答'}} ⇄</button></div>
+    <div class="diagram"><MathArt :q="prompt" :choice="preview" :preview="atShip&&!picked||atShip&&preview!==picked" /></div>
+    <div class="question"><h3>{{prompt.text}}</h3></div>
+    <form v-if="useManual" class="manual" @submit.prevent="submitManual">
+      <div v-if="atShip" class="stepper">
+        <button type="button" aria-label="减少" @click="boxes--" :disabled="correct||boxes===0">−</button>
+        <strong>{{boxes}} {{prompt.unit}}</strong>
+        <button type="button" aria-label="增加" @click="boxes++" :disabled="correct||boxes>=10">+</button>
+      </div>
+      <label v-else><input ref="answerField" aria-label="填写答案" placeholder="填写答案" autocomplete="off" :inputmode="isMoney?'decimal':'numeric'" maxlength="7" v-model.trim="manual" :readonly="correct"><b>{{prompt.unit}}</b></label>
+      <button type="submit" class="primary" :disabled="correct||(!atShip&&!valid)">{{correct?'已完成':atShip?'发船':'确定'}}</button>
+    </form>
+    <div v-else class="options">
+     <button v-for="(item,i) in prompt.choices" :key="seed+'-'+i" :data-choice="item" @click="select(item)"
+      :disabled="correct||choices.includes(item)" :class="{right:correct&&item===prompt.answer,wrong:choices.includes(item)&&item!==prompt.answer}">
+      <small>{{choices.includes(item)?(item===prompt.answer?'✓':'×'):['A','B','C','D'][i]}}</small><b>{{item}}</b><span>{{prompt.unit}}</span>
+     </button>
+    </div>
+    <div aria-live="polite" class="respond" :class="{ok:correct,miss:picked&&!correct}">
+      <template v-if="correct">
+       <div><b>答对啦！ +{{reward}} 金币</b>　{{prompt.explanation}}
+       <strong v-if="mode==='review'">{{hint||choices.length>1?' 已保留，稍后再试。':' 已从错题本移出！'}}</strong></div>
+       <button class="primary" data-next @click="advance">{{mode!=='quest'?'完成':step<2?'下一题':'领取星徽'}} <Icon name="arrow"/></button>
+      </template>
+      <template v-else-if="picked"><div><b>再试试</b>　{{feedback(prompt,picked)}}</div></template>
+      <template v-else-if="hint"><div><b>想一想</b>　{{prompt.hint}}</div></template>
+      <template v-else><div class="quiet">{{mode==='sprint'?'不要急，算对就能赶走影怪。':mode==='review'?'换了新数字，再独立试一次吧。':quest.intro}}</div>
+       <button class="help-btn" @click="showHint"><Icon name="bolt"/>看提示</button>
+      </template>
+    </div>
+   </section>
+   <section v-else-if="panel==='quests'">
+     <p class="summary">四年级 · 每处完成 3 道题，集齐 8 枚星徽点亮灯塔。</p>
+     <div class="grid">
+      <button class="spot" :class="{collected:s.badges.includes(id)}" v-for="id in order" :key="id" :data-go="id" @click="go(id)" :disabled="!ready">
+       <i :style="{backgroundPosition:(locations[id].label[0]/1672*100)+'% '+((locations[id].label[1]-110)/941*100)+'%'}"></i>
+       <span>{{locations[id].name}}<small>{{locations[id].subject}}</small><small v-if="pending[id]">继续 · {{pending[id]!.scores.length}} / 3</small></span>
+       <Icon :name="s.badges.includes(id)?'star':'arrow'"/>
+      </button>
+     </div>
+     <button v-if="closest" class="primary full" :disabled="!ready" @click="go(closest)">出发去{{locations[closest].name}} <Icon name="arrow"/></button>
+     <p v-else class="summary">灯塔已点亮，重访建筑就能挑战新数字！</p>
+   </section>
+   <section v-else-if="panel==='result'" class="victory">
+     <div class="rays"><img src="/art/hero.svg" alt=""><Icon name="star"/><img src="/art/pet.svg" alt=""></div>
+     <h3>{{done===8&&justWon?'八枚星徽集齐，你是岛屿守护者！':justWon?'获得一枚海岛星徽！':'再次完成挑战！'}}</h3>
+     <p>独立首答正确 {{scores.filter(Boolean).length}} / 3　 ·　共获得 {{total}} 金币</p>
+     <div class="constellation"><Icon v-for="i in 8" :key="i" name="star" :class="{empty:i>done}"/></div>
+     <p v-if="s.mistakes.length" class="quiet">有 {{s.mistakes.length}} 个知识点可以在错题本中换数复练。</p>
+     <div class="actions"><button class="soft" data-return @click="close">返回海岛</button>
+     <button v-if="closest" class="primary" @click="go(closest)">去{{locations[closest].name}}<Icon name="arrow"/></button>
+     <button v-else class="primary" @click="map?.home();open('log')">查看报告</button></div>
+   </section>
+   <section v-else-if="panel==='reviews'">
+    <p class="summary">答错或看过提示的知识点会留在这里。换一组数字，独立一次答对就能移出。</p>
+    <div class="empty-state" v-if="!s.mistakes.length"><img src="/art/pet.svg" alt=""><h3>没有待复练的题啦！</h3>
+    <button class="primary" @click="open('quests')">去接委托</button></div>
+    <div v-for="m in s.mistakes" :key="m.place+m.kind" class="entry">
+     <b>{{locations[m.place].name}} · {{m.skill}}</b>
+     <p>{{m.text}}</p><div class="split"><small>首次选择 {{m.first}}{{m.unit}}　正确答案 {{m.answer}}{{m.unit}}</small><button class="soft" data-retry @click="retry(m)">换数复练</button></div>
+    </div>
+   </section>
+   <section v-else-if="panel==='log'">
+     <div class="metrics"><span><strong>{{s.count}}</strong>完成题目</span><span><strong>{{s.count?Math.round(s.correct/s.count*100)+'%':'—'}}</strong>首答正确率</span><span><strong>{{done}} / 8</strong>海岛星徽</span></div>
+     <div class="stats"><small>知识点</small><small>完成</small><small>首答正确</small><small>看提示</small></div>
+     <div v-for="r in report" :key="r.id" class="stats"><b>{{locations[r.id].subject}}</b><span>{{r.count}}</span><span>{{r.rate===null?'—':r.rate+'%'}}</span><span>{{r.help}}</span></div>
+     <p class="subtle">上方为累计数据，分项统计最近 500 题，含复练，不含影怪口算。学习记录仅保存在当前浏览器。</p>
+     <button v-if="s.mistakes.length" class="primary full" @click="open('reviews')">复练 {{s.mistakes.length}} 个知识点</button>
+   </section>
+   <section v-else-if="panel==='pet'">
+    <div class="petbox"><img src="/art/pet.svg" alt="芽芽" :style="{transform:'scale('+(1+s.feed*.03)+')'}"><div><b>芽芽 · Lv.{{petLv}}</b>
+     <p>{{s.feed===8?'芽芽已经长大啦！':'每喂两次，芽芽长大一级。'}}</p><button class="soft" @click="feed" :disabled="s.coins<15||s.feed>=8">{{s.feed===8?'已满级':'喂食 · 15 金币'}}</button></div></div>
+    <div class="split"><h3>探险光环</h3><strong><Icon name="coin"/> {{s.coins}}</strong></div>
+    <div class="grid gear">
+     <button v-for="item in gear" :key="item.id" :disabled="s.accessory===item.id||(!s.owned.includes(item.id)&&s.coins<item.price)" @click="wear(item)" :class="{wearing:s.accessory===item.id}">
+       <i :style="{borderColor:item.color}"></i><b>{{item.name}}</b><small>{{s.accessory===item.id?'使用中':s.owned.includes(item.id)?'使用':item.price+' 金币'}}</small>
+     </button>
+    </div>
+    <p class="subtle">{{rank}} · Lv.{{level(s)}}　还差 {{100-s.xp%100}} 经验升级。答题和完成委托能赚取金币与经验。</p>
+   </section>
+   <section v-else-if="panel==='help'" class="guide">
+    <div class="split"><img src="/art/hero.svg" alt=""><div><h3>欢迎来到数学冒险岛</h3><p>小探险家，和芽芽一起收集 8 枚星徽，为海船点亮灯塔吧！</p></div></div>
+    <p><b>探索</b>　点击建筑或左下角的海岛委托，角色会沿路前往。竖屏左右滑动查看小岛。键盘可用方向键或 WASD 移动，按住 Shift 加速。</p>
+    <p><b>答题</b>　每处 3 道题，可选择答案或切换到自己填答。选择模式支持数字键 1–4，按回车继续。独立首答正确得 10 金币，看提示、从填答改看选项或重试后答对得 5 金币并加入错题本。</p>
+    <p><b>进度</b>　完成一处后获得星徽，每道题的记录和未完成的委托保存在当前浏览器，刷新后点击相应建筑可以继续。</p>
+    <label class="switch"><img src="/art/shade.svg" alt="">开启影怪追逐<input type="checkbox" v-model="s.encounter"></label>
+    <p class="subtle">获得首枚星徽后，影怪会偶尔来捣蛋。避开它或答对口算就能脱身，不扣金币。</p>
+    <button class="primary full" @click="close">知道啦</button>
+   </section>
+  </template>
+ </dialog>
+</main>
+</template>

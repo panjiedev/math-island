@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>小叶芽</title>
+  <defs>
+    <radialGradient id="fur" cx=".38" cy=".24" r=".77">
+      <stop stop-color="#fff"/><stop offset=".6" stop-color="#fffef3"/><stop offset=".8" stop-color="#fff1cf"/><stop offset=".96" stop-color="#f7cea6"/><stop offset="1" stop-color="#d49277"/>
+    </radialGradient>
+    <linearGradient id="wing" x2="0" y2="1">
+      <stop stop-color="#fffef1"/><stop offset=".57" stop-color="#fff3bd"/><stop offset="1" stop-color="#efac64"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2=".24" y2="1">
+      <stop stop-color="#d6fd64"/><stop offset=".53" stop-color="#72dc46"/><stop offset=".95" stop-color="#0eb472"/>
+    </linearGradient>
+    <linearGradient id="iris" x2="0" y2="1">
+      <stop stop-color="#332239"/><stop offset=".64" stop-color="#472534"/><stop offset="1" stop-color="#9c5429"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".15" y2="1">
+      <stop stop-color="#fff392"/><stop offset=".45" stop-color="#ffcc3b"/><stop offset="1" stop-color="#ff7a09"/>
+    </linearGradient>
+    <g id="flipper">
+      <path d="M30 73Q19 67 6 56C1 53 1 70 12 75Q4 76 14 85Q16 87 22 88Q15 91 25 94L34 91Z" fill="url(#wing)"/>
+      <path d="M12 75Q14 77 19 77M22 88L25 87" fill="none" stroke="#ac6845" stroke-width="2.3"/>
+      <path d="M7 62L12 67" stroke="#fff" stroke-width="3"/>
+    </g>
+    <g id="eye" stroke="none">
+      <ellipse cx="0" cy="0" rx="6.7" ry="8.75" fill="url(#iris)"/>
+      <ellipse cx="-1.7" cy="-3.3" rx="2.7" ry="2.9" fill="white"/>
+      <circle cx="2.2" cy="3.4" r="1.7" fill="#ffebb1"/>
+    </g>
+  </defs>
+  <g stroke="#523036" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values="18 31 83;-1 31 83;18 31 83" repeatCount="indefinite" dur=".67s"/>
+      <use href="#flipper"/>
+    </g>
+    <g transform="translate(128 0) scale(-1 1)">
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="18 31 83;-1 31 83;18 31 83" repeatCount="indefinite" dur=".67s"/>
+        <use href="#flipper"/>
+      </g>
+    </g>
+    <path d="M45 100C24 107 39 136 55 116L61 104ZM75 106C70 123 95 129 95 113Q95 99 75 106Z" fill="url(#wing)"/>
+    <path d="M39 86Q32 116 65 116Q95 116 94 86Z" fill="url(#fur)"/>
+    <path d="M40 87Q64 100 92 87L88 98Q61 109 41 96Z" fill="#17c4ad" stroke-width="2.2"/>
+    <path d="M76 99L82 94Q91 92 92 104Q86 111 80 106Z" fill="url(#fur)" stroke-width="2.6"/>
+    <path d="M54 99Q51 92 43 94Q36 96 41 104Q46 109 54 99Z" fill="url(#fur)" stroke-width="2.6"/>
+    <path d="M67 91L71 97L78 98L73 103L74 110L67 107L61 110L62 103L56 98L64 97Z" fill="url(#gold)" stroke-width="2.2"/>
+    <path d="M65 100L67 98" stroke="#fffad0" stroke-width="2"/>
+    <!-- A soft cloud of fur -->
+    <path d="M30 54C20 34 37 25 48 37Q52 31 59 33L65 36Q73 30 81 36C98 24 107 37 101 54Q110 60 106 71Q115 82 103 88Q97 97 83 95Q76 100 65 97Q52 100 47 95Q36 98 28 90C16 90 14 77 21 72Q15 62 30 54Z" fill="url(#fur)"/>
+    <path d="M34 45Q31 36 40 40L44 44Q39 45 35 51Z M88 43Q97 33 97 44L96 49Z" fill="#ffa474" stroke="none"/>
+    <path d="M28 54Q31 50 37 49M94 48Q101 50 103 56" stroke="#d99f74" fill="none" stroke-width="2"/>
+    <path d="M32 78Q38 85 48 82M86 85Q97 85 99 80" fill="none" stroke="#fff5cc" stroke-width="2.1"/>
+    <g transform="translate(0 65)">
+      <g>
+        <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 .08;1 1;1 1" keyTimes="0;.5;.52;.54;1" dur="4.7s" repeatCount="indefinite"/>
+        <use href="#eye" x="48"/>
+        <use href="#eye" x="87" y="-1.5"/>
+      </g>
+    </g>
+    <path d="M60 74Q63 78 68 74Q73 78 77 73Q75 85 69 85Q63 85 60 74Z" fill="#fd7670" stroke-width="2.7"/>
+    <path d="M65 81Q69 79 73 81Q69 87 65 81Z" stroke="none" fill="#ffc1a2"/>
+    <path d="M65 71Q68 69 71 71L68 74Z" fill="#743536" stroke-width="1.5"/>
+    <g stroke="none" fill="#ff9a82">
+      <ellipse cx="35.5" cy="74.5" rx="8.7" ry="5"/>
+      <ellipse cx="97" cy="73" rx="7.8" ry="4.8"/>
+    </g>
+    <path d="M34 73L32 76M39 73L37 76M96 72L94 75M101 72L99 75" stroke="#ffdfc3" stroke-width="2"/>
+    <path d="M39 53Q50 44 56 47" stroke="#fff" fill="none" stroke-width="5"/>
+    <!-- Twin leaves -->
+    <path d="M56 35Q65 30 72 35Q67 45 56 35Z" fill="#ffecbc" stroke="none"/>
+    <path d="M64 34Q63 23 66 18" stroke="#30623e" stroke-width="5"/>
+    <path d="M64 27C46 30 39 20 37 11Q57 5 64 27Z" fill="url(#leaf)" stroke="#2a4936"/>
+    <path d="M64 27C65 10 75 2 95 4Q94 27 64 27Z" fill="url(#leaf)" stroke="#2a4936"/>
+    <path d="M50 18L61 25M67 25L83 13" stroke="#138649" stroke-width="2.7"/>
+    <path d="M73 14Q79 8 87 8M43 14L49 14" stroke="#efff95" stroke-width="3"/>
+  </g>
+</svg>

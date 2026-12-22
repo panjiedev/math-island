@@ -1,0 +1,23 @@
+{
+  "name": "math-island",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "3.90.0",
+    "vue": "3.5.26"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.3",
+    "playwright": "1.55.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.0",
+    "vue-tsc": "3.2.2"
+  }
+}
