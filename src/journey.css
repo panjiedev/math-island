@@ -1,0 +1,41 @@
+.journey-link,.event-pin{position:absolute;display:flex;align-items:center;border:2px solid #163c53;box-shadow:0 3px #173346,0 5px 6px #16456555,inset 0 0 0 2px #e5ffff;border-radius:18px;white-space:nowrap;letter-spacing:.04em}
+.journey-link{left:calc(var(--left) + 10px);top:calc(var(--top) + 93px);padding:0 15px 0 43px;background:linear-gradient(#eefff1,#9debd7);font-size:16px;color:#114150;height:39px}
+.journey-link .quest-art{position:absolute;left:-11px;width:55px;height:55px;rotate:-7deg;filter:drop-shadow(0 2px #5b340d40)}
+.journey-link b,.event-pin i{position:absolute;right:-7px;top:-8px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 3px;border:2px solid #fff5db;box-shadow:0 1px 3px #832e1e9e;border-radius:12px;color:white;background:#ed4c31;font:900 14px/1 Arial}
+.event-pin{left:50%;top:63.5%;transform:translate(-50%,-50%);border-color:#46285d;background:linear-gradient(#af65d9,#6b3299);color:#fff9de;box-shadow:0 3px #422c55,0 6px 10px #8f4c5244,inset 0 0 0 2px #e3baff,0 0 16px 2px #ffea70e6;height:38px;padding:0 13px 0 44px;font-size:16px;animation:arrival .4s ease-out;z-index:2}
+.event-pin i{background:#ffdb43;color:#87370c}
+.event-pin .quest-art{width:58px;height:58px;position:absolute;left:-14px;filter:drop-shadow(0 2px 1px #3b234b66);animation:beckon 2.2s ease-in-out infinite}
+@keyframes arrival{from{opacity:0;scale:.55}75%{scale:1.08}}
+@keyframes beckon{0%,100%{translate:0 0}50%{translate:0 -5px;rotate:-6deg}}
+.mini{padding:0}
+.gear .quest-art{width:49px;height:34px}
+.switch .quest-art{width:45px;height:45px}
+.mission-invite{margin:12px auto 0;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:22px;background:#d6f3e7;color:#08564f;padding:2px 10px;font-size:15px}
+.mission-invite .quest-art{width:40px;height:38px}
+.event-footer{display:flex;justify-content:space-between;align-items:center;padding:3px 20px 11px;font-size:14px;font-weight:600;color:#795123}
+.event-footer button{font-size:14px;text-decoration:underline;text-underline-offset:4px;padding:7px 3px;color:#375c71}
+.payout,.upgrade{color:#824610;font-weight:800;padding:5px 12px;background:#ffe8a5;border-radius:18px;width:fit-content;margin:8px auto}
+.upgrade{background:#e3edff;color:#4a3b92}
+@media(max-width:990px),(max-height:580px){
+.journey-link{top:calc(var(--top) + 80px);font-size:14px;height:35px;padding:0 12px 0 37px}
+.journey-link .quest-art{width:48px;height:48px}
+}
+@media(max-width:620px) and (orientation:portrait){
+.journey-link,.chest-cta{top:calc(var(--top) + 68px);height:35px;font-size:14px}
+.journey-link{left:calc(50% - 142px)}
+.chest-cta{left:calc(50% + 68px);padding-left:38px;gap:4px}
+.chest-cta b{padding:4px 6px}
+.chest-cta svg.icon{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+.journey-link{top:calc(var(--top) + 58px);font-size:12px;height:29px;padding:0 11px 0 29px}
+.journey-link .quest-art{width:39px;height:39px}
+.event-pin{height:29px;padding:0 9px 0 30px;font-size:13px;top:64%}
+.event-pin .quest-art{width:43px;height:43px;left:-12px}
+.event-pin i,.journey-link b{font-size:12px;min-width:17px;height:17px}
+.event-footer{font-size:12px;padding:0 14px 5px}
+.event-footer button{font-size:12px;padding:2px 5px 7px}
+.payout,.upgrade{font-size:13px;padding:2px 10px;margin:3px auto}
+.treasure-win .actions{margin-top:10px}
+}
+@media(max-width:350px){.journey-link,.chest-cta{top:calc(var(--top) + 57px);font-size:13px}.journey-link{left:calc(50% - 134px)}.chest-cta{left:calc(50% + 62px)}}

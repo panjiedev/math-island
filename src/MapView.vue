@@ -5,12 +5,14 @@ import type { Place } from './math'
 import type { Save } from './progress'
 import type { Island } from './island'
 import Icon from './Icon.vue'
+import QuestArt from './QuestArt.vue'
+import {eventInfo} from './encounters'
 import RelicIcon from './RelicIcon.vue'
 import {pickups,relics,relicData,stones,type WalkTarget} from './treasure'
 const props=defineProps<{save:Save; paused:boolean}>()
 const exp=computed(()=>props.save.adventure)
 const nums=computed(()=>stones(exp.value.cycle))
-const emit=defineEmits<{visit:[target:WalkTarget];enter:[id:Place];move:[id:Place|null];ready:[];caught:[];danger:[]}>()
+const emit=defineEmits<{join:[];visit:[target:WalkTarget];enter:[id:Place];move:[id:Place|null];ready:[];caught:[];danger:[]}>()
 const layer=ref<HTMLElement>(),surface=ref<HTMLElement>()
 const ready=ref(false),target=ref<Place|null>(null)
 const width=ref(innerWidth),height=ref(innerHeight),offset=ref(0)
@@ -39,7 +41,7 @@ onMounted(async()=>{
     paused:()=>props.paused,completed:()=>props.save.badges.length===8,
     expedition:()=>exp.value,visit:t=>emit('visit',t),
     chase:()=>!exp.value.hunting&&props.save.encounter&&props.save.badges.length>0,
-    costume:()=>['basic','water','violet','sun','rainbow'].indexOf(props.save.accessory),
+    costume:()=>['basic','water','violet','sun','rainbow','wings','comet','crown'].indexOf(props.save.accessory),
     petLevel:()=>Math.min(4,Math.floor(props.save.feed/2)),
     focus,onReady(){ready.value=true;emit('ready')},
     moving(id){target.value=id;emit('move',id)},arrive(id){emit('enter',id)},
@@ -83,6 +85,10 @@ function release(e:PointerEvent){
      :aria-label="locations[id].name+'，'+locations[id].subject+(save.badges.includes(id)?'，已点亮':'')"
      :style="{left:locations[id].label[0]/W*100+'%',top:locations[id].label[1]/H*100+'%'}">
        <span class="tag"><i><Icon v-if="save.badges.includes(id)" name="star"/><template v-else>!</template></i>{{locations[id].name}}</span>
+    </button>
+    <button v-if="ready&&save.journey.enabled&&save.journey.active" class="event-pin" :data-event="save.journey.active.id"
+      :aria-label="'奇遇 · '+eventInfo[save.journey.active.id].name" @pointerdown.stop @click.stop="emit('join')">
+      <QuestArt :type="save.journey.active.id"/><span>奇遇</span><i>!</i>
     </button>
     <button v-for="r in relics.filter(k=>!exp.keys.includes(k))" :key="r" class="find" :data-relic="r"
       :aria-label="relicData[r].name" :style="{left:relicData[r].pos[0]/W*100+'%',top:relicData[r].pos[1]/H*100+'%'}"

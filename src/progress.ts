@@ -1,3 +1,4 @@
+import {newJourney,restoreJourney,rankOf,type Journey} from './journey.ts'
 import {newExpedition,restoreExpedition,type Expedition} from './treasure.ts'
 import { ids, makeQuestion, type Place, type Question } from './math.ts'
 
@@ -8,13 +9,13 @@ export type Attempt = {
 export type Mistake = {place:Place;kind:number;seed:number;skill:string;text:string;answer:string;unit:string;first:string}
 export type PartialQuest={scores:boolean[];coins:number;seed:number;choices:string[];hint:boolean}
 export type Save = {
-  syllabus:2; adventure:Expedition; version:1; coins:number; xp:number; badges:Place[]; records:Attempt[]; mistakes:Mistake[];
+  syllabus:2; journey:Journey; adventure:Expedition; version:1; coins:number; xp:number; badges:Place[]; records:Attempt[]; mistakes:Mistake[];
   correct:number; count:number; feed:number; owned:string[]; accessory:string; sound:boolean;
   encounter:boolean; cleared:number; selfSolve:boolean; pending:Partial<Record<Place,PartialQuest>>
 }
 export const key='math-island.grade4.v1'
 export function initial():Save {
-  return {syllabus:2,adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
+  return {syllabus:2,journey:newJourney(),adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
     owned:['basic'],accessory:'basic',sound:true,encounter:true,cleared:0,selfSolve:false,pending:{}}
 }
 export function readSave(raw:string|null):Save {
@@ -35,9 +36,9 @@ export function readSave(raw:string|null):Save {
       pending[id]=data.syllabus===2?p:{...p,choices:[],hint:false}
     }
   }
-  return {...initial(),...data,pending,syllabus:2,adventure:restoreExpedition(data.adventure)}
+  return {...initial(),...data,pending,syllabus:2,journey:restoreJourney(data.journey),adventure:restoreExpedition(data.adventure)}
 }
-export const level=(s:Save)=>1+Math.floor(s.xp/100)
+export const level=(s:Save)=>rankOf(s.xp)
 export function answer(s:Save,a:Attempt) {
   s.count++; if (a.ok) s.correct++
   s.records.unshift(a); s.records.length=Math.min(500,s.records.length)

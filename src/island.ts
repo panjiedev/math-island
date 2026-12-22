@@ -195,12 +195,44 @@ export class Island extends Phaser.Scene {
           g.fillStyle(hues[k%5],.98).fillEllipse(x+56*Math.cos(angle),y+22*Math.sin(angle),13,9)
         }
         for(const [j,p] of this.dust.entries())g.fillStyle(hues[j%5],.86).fillCircle(p.x,p.y+3,10-(t-p.t)*15)
+      } else if(costume===5){
+        // 羽翼在角色背后展开，走动时加快拍动。
+        const lift=7*Math.sin(t*(walk?14:5))
+        for(const side of [-1,1])for(let j=0;j<3;j++){
+          const wing=[{x:x+side*24,y:y-34+j*4},
+            {x:x+side*(81-j*7),y:y-70+lift+j*18},
+            {x:x+side*(76-j*6),y:y-50+lift+j*15},
+            {x:x+side*(60-j*4),y:y-34+j*12},
+            {x:x+side*32,y:y-22+j*4}]
+          g.lineStyle(6,0x08587f).strokePoints(wing,true)
+          g.fillStyle([0xfffee1,0x92fcff,0x40d6f5][j]).fillPoints(wing,true)
+        }
+      } else if(costume===6){
+        for(const p of this.dust){
+          const a=(t-p.t)/.4
+          g.fillStyle(0xa364f3,1-a).fillCircle(p.x,p.y,14-10*a)
+          g.fillStyle(0xffdbf1,1-a).fillCircle(p.x,p.y,8-6*a)
+        }
+        for(let j=0;j<11;j++){
+          const a=t*3.2-j*.16
+          const spark=Math.max(2,8-j*.65)
+          g.fillStyle(j===0?0xffef88:0xe998ff,1-j*.07).fillCircle(x+63*Math.cos(a),y-8+20*Math.sin(a),spark)
+        }
+      } else if(costume===7){
+        g.lineStyle(5,0xffc743).strokeEllipse(x,y+1,106,34)
       } else g.lineStyle(6,[0,0x13cee1,0xc086ff,0xffc528][costume],.9).strokeEllipse(x,y,112,45)
       for(let i=0;i<6;i++)fx.fillStyle(0xfffcbb,.9).fillCircle(x+54*Math.cos(i*1.047+t*2),y-20+22*Math.sin(i*1.047+t*2)-15*Math.sin(t*3+i),3)
     }
     g.fillStyle(0x49331c,.25).fillEllipse(x,y+3,78,25)
     this.boy.setDisplaySize(104,104).setPosition(x,y-bounce).setAngle(walk?Math.sin(t*15)*6:0)
-    fx.fillStyle(0x513521,1).fillTriangle(x-11,y-115-bounce,x+11,y-115-bounce,x,y-101-bounce)
+    if(costume===7){
+      const cy=y-92-bounce
+      const crown=[[-21,2],[-26,-23],[-11,-13],[0,-32],[11,-13],[26,-23],[21,2]].map(([dx,dy])=>({x:x+dx,y:cy+dy}))
+      fx.lineStyle(6,0x713512).strokePoints(crown,true).fillStyle(0xffcb23).fillPoints(crown,true)
+      fx.lineStyle(4,0xfff294).lineBetween(x-19,cy-4,x+19,cy-4)
+      fx.fillStyle(0xe74046).fillCircle(x,cy-10,5)
+      for(const i of [1,3,5])fx.fillStyle(0xffeb88).fillCircle(crown[i].x,crown[i].y,4)
+    } else fx.fillStyle(0x513521,1).fillTriangle(x-11,y-115-bounce,x+11,y-115-bounce,x,y-101-bounce)
       .fillStyle(0xffdc36,1).fillTriangle(x-8,y-114-bounce,x+8,y-114-bounce,x,y-105-bounce)
     const petTarget:Point=[x+(this.boy.flipX?76:-76),y-38]
     this.petPos=scaleDist(this.petPos,petTarget,Math.min(1,dt*7)*len(this.petPos,petTarget))

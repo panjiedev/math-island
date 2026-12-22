@@ -13,8 +13,15 @@ import MirrorPuzzle from './MirrorPuzzle.vue'
 import SailingPuzzle from './SailingPuzzle.vue'
 import {relics,relicData,unlock,claim,type Relic,type WalkTarget} from './treasure'
 import './adventure.css'
+import QuestArt from './QuestArt.vue'
+import JourneyBook from './JourneyBook.vue'
+import BalloonPuzzle from './BalloonPuzzle.vue'
+import EncounterPuzzle from './EncounterPuzzle.vue'
+import {eventInfo,type EventId} from './encounters'
+import {missions,skins,statusOf,collectReward,drawEvent,eventLoot,finishEvent,finishRescue,type Mission,type Skin} from './journey'
+import './journey.css'
 
-type Panel='map'|'quiz'|'quests'|'help'|'reviews'|'log'|'pet'|'result'|'atlas'|'mirror'|'ship'|'found'|'chest'
+type Panel='map'|'quiz'|'quests'|'help'|'reviews'|'log'|'pet'|'result'|'atlas'|'mirror'|'ship'|'found'|'chest'|'book'|'balloon'|'event'|'prize'
 type Mode='quest'|'review'|'sprint'
 const warning=ref('')
 function load(){
@@ -83,11 +90,86 @@ const petLv=computed(()=>1+Math.floor(s.feed/2))
 const closest=computed(()=>order.find(k=>!s.badges.includes(k)))
 const badges=['启航新手','海风旅人','星光船长','岛屿守护者','远洋探险家']
 const rank=computed(()=>badges[Math.min(4,Math.floor((level(s)-1)/2))])
-const gear=computed(()=>[{id:'basic',name:'原野',price:0,color:'#b3d57b'},{id:'water',name:'海浪',price:50,color:'#26cbe3'},{id:'violet',name:'星云',price:100,color:'#bb84fc'},{id:'sun',name:'日光',price:150,color:'#ffbf17'},...(s.owned.includes('rainbow')?[{id:'rainbow',name:'彩虹',price:0,color:'#bd73ee'}]:[])])
+type Gear={id:string;name:string;price:number;color?:string;art?:Skin}
+const specials=computed(()=>(Object.keys(skins) as Skin[]).filter(id=>s.owned.includes(id)).map(id=>({id,name:skins[id],art:id,price:0})))
+const gear=computed<Gear[]>(()=>[...specials.value,{id:'basic',name:'原野',price:0,color:'#b3d57b'},{id:'water',name:'海浪',price:50,color:'#26cbe3'},{id:'violet',name:'星云',price:100,color:'#bb84fc'},{id:'sun',name:'日光',price:150,color:'#ffbf17'},...(s.owned.includes('rainbow')?[{id:'rainbow',name:'彩虹',price:0,color:'#bd73ee'}]:[])])
 const tone=(type:Parameters<typeof play>[0])=>play(type,s.sound)
 let noticeTimer:number
 function toast(msg:string,delay=3000){
   clearTimeout(noticeTimer);notice.value=msg;noticeTimer=window.setTimeout(()=>notice.value='',delay)
+}
+const currentMission=ref<Mission>(missions[1])
+const flightSeed=ref(0)
+type Payout={name:string;icon:Skin|EventId|'scroll'|'balloon';coins:number;xp:number;note:string}
+const payout=ref<Payout>()
+const upgrade=ref('')
+const available=computed(()=>missions.filter(m=>statusOf(s,m)==='ready').length)
+const event=computed(()=>s.journey.active)
+watch(()=>level(s),lv=>{
+  const fresh=missions.find(m=>m.level===lv)
+  upgrade.value='升到 Lv.'+lv+' 啦！'+(fresh?'解锁「'+fresh.name+'」':'')
+})
+function showBook(){
+  map.value?.home()
+  upgrade.value=''
+  open('book')
+}
+function showPrize(p:Payout){
+  payout.value=p
+  persist();tone('win');open('prize')
+}
+function chooseMission(m:Mission){
+  const status=statusOf(s,m)
+  if(status==='locked')return
+  if(status==='ready'){
+    if(collectReward(s,m.level))showPrize({...m,icon:'scroll',note:'任务完成，奖励已到账。'})
+    return
+  }
+  if(m.tier){
+    currentMission.value=m;flightSeed.value=randomSeed()
+    open('balloon')
+  }else if(m.goal==='treasure')board()
+  else if(m.goal==='help'){
+    if(!s.journey.enabled){open('help');return}
+    drawEvent(s.journey)
+    joinEvent()
+  }else open('quests')
+}
+function land(){
+  const m=currentMission.value
+  if(panel.value!=='balloon'||!m.tier||!m.skin)return
+  const fresh=finishRescue(s,m.tier)
+  showPrize(fresh?{...m,icon:m.skin,note:'成功接回小猫！已为你装备「'+skins[m.skin]+'」。'}:
+    {name:m.name,coins:0,xp:0,icon:'balloon',note:'小猫安全回家了！这一关的首通奖励已经领过啦。'})
+}
+// 只在玩家看得到的地图上计时。事件会留在原地，直至完成或主动跳过。
+let remaining=5+Math.floor(Math.random()*5)
+function tickEvent(){
+  if(document.hidden||!ready.value||panel.value!=='map'||moving.value||s.adventure.hunting||
+     !s.journey.enabled||s.journey.active||notice.value)return
+  if(--remaining<=0)drawEvent(s.journey)
+}
+// 连续做委托的玩家很少在广场停留，完成一次活动也有机会把奇遇提前。
+watch(()=>[s.cleared,s.adventure.cycle,s.adventure.keys.length,s.journey.claimed.length],()=>{
+  if(!s.journey.active&&s.journey.enabled&&Math.random()<.65)remaining=Math.min(remaining,3)
+})
+let timer:number
+onMounted(()=>{timer=window.setInterval(tickEvent,1000)})
+onBeforeUnmount(()=>window.clearInterval(timer))
+function joinEvent(){
+  if(!s.journey.enabled||!event.value)return
+  map.value?.home();tone('get');open('event')
+}
+function leaveEvent(){
+  remaining=25+Math.floor(Math.random()*21)
+  s.journey.active=null
+}
+function helped(){
+  const a=event.value
+  if(panel.value!=='event'||!a||!finishEvent(s))return
+  leaveEvent()
+  showPrize({...eventLoot,name:eventInfo[a.id].name,icon:a.id,
+    note:'岛民们谢谢你！已经帮忙 '+s.journey.helped+' 次，遇见 '+s.journey.seen.length+' 种奇遇。'})
 }
 function open(page:Panel){
   panel.value=page;notice.value=''
@@ -99,6 +181,8 @@ function open(page:Panel){
   })
 }
 function close(){
+  if(panel.value==='balloon'){showBook();return}
+  if(['prize','result','found','chest'].includes(panel.value))upgrade.value=''
   if(['mirror','ship','chest','found'].includes(panel.value))map.value?.home()
   if(panel.value==='quiz'||panel.value==='result'){
     if(mode.value==='review'&&panel.value==='quiz'){open('reviews');return}
@@ -212,6 +296,8 @@ function advance(){
   else {open('result');tone('win')}
 }
 const title=computed(()=>({
+  book:'成长任务',event:event.value?'奇遇 · '+eventInfo[event.value.id].name:'海岛奇遇',
+  balloon:'热气球救援 · '+currentMission.value.name,prize:'冒险成功！',
   atlas:'海岛寻宝',mirror:'镜光迷阵',ship:'潮汐航线',found:'找到钥匙啦！',chest:'宝箱开启！',
   help:'冒险指南',log:'学习报告',reviews:'错题本',pet:'我的伙伴',quests:'海岛委托',
   quiz:mode.value==='sprint'?'影怪出没':mode.value==='review'?'换数复练':quest.value.name,
@@ -233,7 +319,7 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
 </script>
 <template>
 <main>
- <MapView ref="map" :save="s" :paused="panel!=='map'" @visit="visit" @move="travel" @ready="ready=true" @enter="enter" @caught="attack" @danger="tone('danger');toast('影怪来了！快跑，或用口算开启护盾！',4500)"/>
+ <MapView ref="map" @join="joinEvent" :save="s" :paused="panel!=='map'" @visit="visit" @move="travel" @ready="ready=true" @enter="enter" @caught="attack" @danger="tone('danger');toast('影怪来了！快跑，或用口算开启护盾！',4500)"/>
  <div class="shade-screen"></div>
  <HuntBar v-if="exp.hunting" :exp="exp" @exit="stopHunt" @find="i=>map?.find(i)" @locate="i=>map?.locate(i)" @undo="visit"/>
  <template v-else>
@@ -245,6 +331,9 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
    </div>
   </button>
  </div>
+ <button data-journey class="journey-link" @click="showBook">
+   <QuestArt type="scroll"/>成长任务<b v-if="available||upgrade">{{available||'!'}}</b>
+ </button>
  <nav class="top-right">
    <button class="purse" aria-label="金币与装扮" @click="open('pet')"><Icon name="coin"/>{{s.coins}}<i>+</i></button>
    <button class="round" :aria-label="s.sound?'关闭音效':'打开音效'" @click="toggleSound"><Icon :name="s.sound?'on':'off'"/></button>
@@ -271,7 +360,27 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
     <h2 id="panel-title">{{title}}</h2>
     <button class="x" data-close @click="close" aria-label="关闭"><Icon name="close"/></button>
    </div>
-   <section v-if="panel==='atlas'" class="atlas">
+   <JourneyBook v-if="panel==='book'" :save="s" :rank="rank" @choose="chooseMission" @event="joinEvent"/>
+   <section v-else-if="panel==='balloon'&&currentMission.tier" class="mini">
+    <BalloonPuzzle :tier="currentMission.tier" :seed="flightSeed" @ping="tone('move')" @solved="land"/>
+   </section>
+   <section v-else-if="panel==='event'&&event" class="mini">
+    <EncounterPuzzle :id="event.id" :seed="event.seed" @ping="tone('move')" @solved="helped"/>
+    <div class="event-footer"><span>奖励 <Icon name="coin"/>{{eventLoot.coins}}　+{{eventLoot.xp}} 经验</span>
+      <button data-skip @click="leaveEvent();close()">跳过这次</button></div>
+   </section>
+   <section v-else-if="panel==='prize'&&payout" class="victory treasure-win">
+     <div class="trophy"><QuestArt :type="payout.icon"/></div>
+     <h3>{{payout.name}} · 完成</h3>
+     <p class="payout" v-if="payout.coins" data-payout><Icon name="coin"/> +{{payout.coins}} 金币　+{{payout.xp}} 经验</p>
+     <p>{{payout.note}}</p>
+     <p class="upgrade" v-if="upgrade">{{upgrade}}</p>
+     <div class="actions">
+       <button class="soft" data-prize-close @click="close">回到岛上</button>
+       <button class="primary" data-book @click="showBook">{{available?'还有奖励可领':'成长任务'}}<Icon name="arrow"/></button>
+     </div>
+   </section>
+   <section v-else-if="panel==='atlas'" class="atlas">
      <div class="expedition-intro"><RelicIcon type="chest" :unlocked="hasKeys"/>
       <div><h3>第 {{exp.cycle+1}} 次寻宝 · {{exp.keys.length}} / 3 把钥匙</h3>
       <p>{{hasKeys?'三把钥匙都到手了，快打开宝箱！':'在地图上找发光的信物，也可以从这里出发。集齐钥匙，开宝箱得 80 金币'+(exp.cycle?'！':'和彩虹光环！')}}</p></div>
@@ -291,6 +400,7 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
       <h3 v-else>第 {{exp.cycle}} 次寻宝完成！</h3>
       <p v-if="panel==='found'">获得 20 金币和 25 经验。{{hasKeys?'快去开宝箱吧！':'下一站还有新线索。'}}</p>
       <p v-else>获得 80 金币和 50 经验。{{exp.cycle===1?'已为你戴上彩虹光环，跑起来看看吧！':'下一轮会有不同的星石、航线和镜阵。'}}</p>
+      <button v-if="upgrade||available" class="mission-invite" data-book @click="showBook"><QuestArt type="scroll"/>{{upgrade||'成长任务可以领奖啦'}}<Icon name="arrow"/></button>
       <div class="actions">
        <button class="soft" @click="close">回到岛上</button>
        <button v-if="panel==='chest'" class="primary" @click="board">新一轮寻宝</button>
@@ -348,6 +458,9 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
      <p>独立首答正确 {{scores.filter(Boolean).length}} / 3　 ·　共获得 {{total}} 金币</p>
      <div class="constellation"><Icon v-for="i in 8" :key="i" name="star" :class="{empty:i>done}"/></div>
      <p v-if="s.mistakes.length" class="quiet">有 {{s.mistakes.length}} 个知识点可以在错题本中换数复练。</p>
+     <button v-if="available||upgrade" class="mission-invite" data-book @click="showBook">
+       <QuestArt type="scroll"/>{{upgrade||'完成成长任务，去领奖'}}<Icon name="arrow"/>
+     </button>
      <button class="treasure-invite" data-break @click="board"><RelicIcon type="chest"/>{{hasKeys?'钥匙齐了，去开宝箱':'换个玩法，去岛上寻宝'}} <Icon name="arrow"/></button>
      <div class="actions"><button class="soft" data-return @click="close">返回海岛</button>
      <button v-if="closest" class="primary" @click="go(closest)">去{{locations[closest].name}}<Icon name="arrow"/></button>
@@ -372,10 +485,10 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
    <section v-else-if="panel==='pet'">
     <div class="petbox"><img src="/art/pet.svg" alt="芽芽" :style="{transform:'scale('+(1+s.feed*.03)+')'}"><div><b>芽芽 · Lv.{{petLv}}</b>
      <p>{{s.feed===8?'芽芽已经长大啦！':'每喂两次，芽芽长大一级。'}}</p><button class="soft" @click="feed" :disabled="s.coins<15||s.feed>=8">{{s.feed===8?'已满级':'喂食 · 15 金币'}}</button></div></div>
-    <div class="split"><h3>探险光环</h3><strong><Icon name="coin"/> {{s.coins}}</strong></div>
+    <div class="split"><h3>探险装扮</h3><strong><Icon name="coin"/> {{s.coins}}</strong></div>
     <div class="grid gear">
      <button v-for="item in gear" :key="item.id" :disabled="s.accessory===item.id||(!s.owned.includes(item.id)&&s.coins<item.price)" @click="wear(item)" :class="{wearing:s.accessory===item.id}">
-       <i :style="{borderColor:item.color}"></i><b>{{item.name}}</b><small>{{s.accessory===item.id?'使用中':s.owned.includes(item.id)?'使用':item.price+' 金币'}}</small>
+       <QuestArt v-if="item.art" :type="item.art"/><i v-else :style="{borderColor:item.color}"></i><b>{{item.name}}</b><small>{{s.accessory===item.id?'使用中':s.owned.includes(item.id)?'使用':item.price+' 金币'}}</small>
      </button>
     </div>
     <p class="subtle">{{rank}} · Lv.{{level(s)}}　还差 {{100-s.xp%100}} 经验升级。答题和完成委托能赚取金币与经验。</p>
@@ -383,9 +496,12 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
    <section v-else-if="panel==='help'" class="guide">
     <div class="split"><img src="/art/hero.svg" alt=""><div><h3>欢迎来到数学冒险岛</h3><p>小探险家，和芽芽一起收集 8 枚星徽，为海船点亮灯塔吧！</p></div></div>
     <p><b>探索</b>　点击建筑或左下角的海岛委托，角色会沿路前往。竖屏左右滑动查看小岛。键盘可用方向键或 WASD 移动，按住 Shift 加速。</p>
+    <p><b>成长</b>　每 100 经验升一级。点「成长任务」看目标、领奖。升到 2、4、6 级可以参加热气球救援，赢得新装扮。</p>
     <p><b>寻宝</b>　点地图上发光的星石、漂流瓶或镜子，走近就能开始。找到三把钥匙，打开海岛宝箱。航线和镜阵每过一关都会保存。寻宝不影响练习正确率。</p>
     <p><b>答题</b>　每处 3 道题，可选择答案或切换到自己填答。选择模式支持数字键 1–4，按回车继续。独立首答正确得 10 金币，看提示、从填答改看选项或重试后答对得 5 金币并加入错题本。</p>
     <p><b>进度</b>　完成一处后获得星徽，每道题的记录和未完成的委托保存在当前浏览器，刷新后点击相应建筑可以继续。</p>
+    <label class="switch"><QuestArt type="whale"/>开启随机奇遇<input data-events-toggle type="checkbox" v-model="s.journey.enabled"></label>
+    <p class="subtle">岛上不时会出现鲸鱼、果篮或云朵。点击「奇遇」帮忙，随时可以跳过，不扣金币，也不计入学习报告。</p>
     <label class="switch"><img src="/art/shade.svg" alt="">开启影怪追逐<input type="checkbox" v-model="s.encounter"></label>
     <p class="subtle">获得首枚星徽后，影怪会偶尔来捣蛋。避开它或答对口算就能脱身，不扣金币。</p>
     <button class="primary full" @click="close">知道啦</button>
