@@ -1,3 +1,4 @@
+import {newExpedition,restoreExpedition,type Expedition} from './treasure.ts'
 import { ids, makeQuestion, type Place, type Question } from './math.ts'
 
 export type Attempt = {
@@ -7,13 +8,13 @@ export type Attempt = {
 export type Mistake = {place:Place;kind:number;seed:number;skill:string;text:string;answer:string;unit:string;first:string}
 export type PartialQuest={scores:boolean[];coins:number;seed:number;choices:string[];hint:boolean}
 export type Save = {
-  version:1; coins:number; xp:number; badges:Place[]; records:Attempt[]; mistakes:Mistake[];
+  syllabus:2; adventure:Expedition; version:1; coins:number; xp:number; badges:Place[]; records:Attempt[]; mistakes:Mistake[];
   correct:number; count:number; feed:number; owned:string[]; accessory:string; sound:boolean;
   encounter:boolean; cleared:number; selfSolve:boolean; pending:Partial<Record<Place,PartialQuest>>
 }
 export const key='math-island.grade4.v1'
 export function initial():Save {
-  return {version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
+  return {syllabus:2,adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
     owned:['basic'],accessory:'basic',sound:true,encounter:true,cleared:0,selfSolve:false,pending:{}}
 }
 export function readSave(raw:string|null):Save {
@@ -29,9 +30,12 @@ export function readSave(raw:string|null):Save {
     const p=data.pending?.[id]
     if(p && Array.isArray(p.scores) && p.scores.length<3 && Array.isArray(p.choices)
       && p.choices.every((v:unknown)=>typeof v==='string') && Number.isSafeInteger(p.seed)
-      && Number.isSafeInteger(p.coins)) pending[id]=p
+      && Number.isSafeInteger(p.coins)) {
+      // Keep earned steps. An old wrong answer can be the new problem's correct value.
+      pending[id]=data.syllabus===2?p:{...p,choices:[],hint:false}
+    }
   }
-  return {...initial(),...data,pending}
+  return {...initial(),...data,pending,syllabus:2,adventure:restoreExpedition(data.adventure)}
 }
 export const level=(s:Save)=>1+Math.floor(s.xp/100)
 export function answer(s:Save,a:Attempt) {

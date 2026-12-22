@@ -23,11 +23,11 @@ try {
     await page.waitForSelector('[data-place=power]:enabled')
     await tap('[data-quests]'); await tap('[data-go='+id+']')
   }
-  await page.goto('http://127.0.0.1:5182/')
+  await page.goto(process.argv[2] || 'http://127.0.0.1:5182/')
   await go('dock')
   const q=await current()
   await tap('.change')
-  for(let i=1;i<+q.answer;i++) await tap('[aria-label="增加"]')
+  await tap('[aria-label="装入'+(+q.answer-1)+'箱"]')
   await text('发船')
   await page.waitForSelector('.miss')
   await tap('[aria-label="增加"]'); await text('发船')
@@ -39,7 +39,9 @@ try {
   assert.deepEqual(await current(),second)
   for(let i=0;i<2;i++){
     const task=await current()
-    for(let n=0;n<+task.answer;n++) await tap('[aria-label="增加"]')
+    const label=(task.kind===2?'剩下':'装入')+task.answer+task.unit
+    await tap('[aria-label="'+label+'"]')
+    assert.equal(await page.locator('[aria-label="'+label+'"]').getAttribute('aria-pressed'),'true')
     await text('发船'); await tap('[data-next]')
   }
   await tap('[data-return]')

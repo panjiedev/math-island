@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import type { Question } from './math'
+import { cargo, type Question } from './math'
 
-const props = defineProps<{ q: Question; choice: string | null; preview?: boolean }>()
+const props = defineProps<{ q: Question; choice: string | null; preview?: boolean; canPack?: boolean }>()
+const emit = defineEmits<{pack:[n:number]}>()
 const uid = 'diagram-' + useId().replace(/[^a-z0-9-]/gi, '')
 const refId = (name: string) => '#' + uid + name
 const paint = (name: string) => 'url(' + refId(name) + ')'
@@ -15,12 +16,13 @@ const right = computed(() => !props.preview && props.choice === props.q.answer)
 const amount = computed(() => Number(props.choice))
 const accent = computed(() => !picked.value || props.preview ? '#287a99' : right.value ? '#0c9278' : '#ce632a')
 const fillRatio = computed(() => picked.value ? Math.min(1, amount.value / Math.max(1, Number(props.q.answer))) : 0)
-const formulaSize = computed(() => Math.min(23, 298 / (visual.value.formula?.length || 1)))
+const formulaSize = computed(() => Math.min(22, 255 / (visual.value.formula?.length || 1)))
 const arc = (minutes: number) => 'rotate(' + (minutes * 6) + ')'
 
 // Draw to scale. The vertex is the intersection of the two rays from the base.
 const triangle = computed(() => {
-  const [a, b] = v.value
+  const [a, diff] = v.value
+  const b = a + diff
   const rad = Math.PI / 180
   const dx = 1 / Math.tan(a * rad)
   const dy = 1 / Math.tan(b * rad)
@@ -40,24 +42,27 @@ const triangle = computed(() => {
   }
 })
 const board = computed(() => {
-  const [w, h] = v.value
-  const unit = Math.min(184 / w, 92 / h)
-  return { w: w * unit, h: h * unit, unit }
+  const [a, h, gate] = v.value
+  const w = kind.value === 0 ? a : a/2-h
+  const unit = Math.min(172 / w, 78 / h)
+  return { w: w * unit, h: h * unit, gap: gate * unit, cols: w, unit }
 })
 
 const crates = computed(() => {
-  const [total, cap] = v.value
-  // A selected remainder leaves that many items at the wharf. Show any partial box.
-  const count = !picked.value ? 1 : kind.value === 2 ? Math.ceil((total - amount.value) / cap) : amount.value
-  const shipped = !picked.value ? 0 : kind.value === 2 ? total - amount.value : Math.min(total, count * cap)
+  const {total,cap}=cargo(props.q)
+  const n = Math.min(10,Math.max(0,amount.value))
+  const remainder = kind.value === 2
+  const count = !picked.value ? 0 : remainder ? Math.ceil((total - n) / cap) : n
+  const shipped = !picked.value ? 0 : remainder ? total - n : Math.min(total, count * cap)
   return { count, cap, shipped, left: total - shipped }
 })
-const routeHours = computed(() => kind.value === 1 ? v.value[1] : amount.value)
-const chartY = (value: number) => 116 - value * 2.56
+const chartY = (value: number) => 116 - value * .256
 const digits = computed(() => (props.choice ?? '').padStart(6, props.choice ? '0' : '·'))
 const ariaLabels = computed(() => visual.value.type === 'star' && kind.value !== 2
   ? labels.value.map((day, i) => day + v.value[i] + '颗') : labels.value)
-const fruit = computed(() => kind.value === 0 ? ['苹果','梨'] : kind.value === 1 ? ['付款','橙子','数量'] : ['甲店','乙店','丙店'])
+const fruit = computed(() => kind.value === 0 ? ['苹果','梨'] : kind.value === 1 ? ['付款','橙子','西瓜'] : ['甲店','乙店','丙店'])
+const pricePair = computed(() => v.value.map((p,i) => picked.value && v.value.some((n,j) =>
+  j!==i && Math.round(100*(n+p)) === Math.round(100*amount.value))))
 const shadow = '#183c56'
 const interactive = computed(() => {
   if (!picked.value) return ''
@@ -67,7 +72,7 @@ const interactive = computed(() => {
 </script>
 
 <template>
-  <svg class="math-art" viewBox="0 0 360 144" role="img"
+  <svg class="math-art" viewBox="0 0 360 144" :role="canPack?'group':'img'"
     :aria-label="[visual.formula, ...ariaLabels, interactive].filter(Boolean).join('，')">
     <defs>
       <linearGradient :id="uid+'sky'" x2="0" y2="1">
@@ -134,7 +139,7 @@ const interactive = computed(() => {
         <path d="M0 106H360M0 114H360" stroke-width="2" :stroke="shadow"/>
       </g>
       <g v-if="kind===0">
-        <g v-for="(minutes,i) in v" :key="i" :transform="'translate('+(62+236*i)+' 54)'">
+        <g v-for="(minutes,i) in v.slice(0,2)" :key="i" :transform="'translate('+(62+236*i)+' 54)'">
           <circle r="40" fill="#206578"/>
           <circle r="35.5" fill="#fffaf0" stroke="#ffc15d" stroke-width="3"/>
           <path v-for="tick in 12" :key="tick" d="M0 -32V-29" stroke="#517583" stroke-width="2" :transform="'rotate('+tick*30+')'"/>
@@ -145,21 +150,20 @@ const interactive = computed(() => {
           <text y="61">{{ labels[i] }}</text>
           <text y="81" class="sm">{{ i===0?'出发':'到达' }}</text>
         </g>
-        <text x="180" y="31" :fill="accent">{{ picked?'用时 '+choice+' 分':'用时 ？' }}</text>
+        <text x="180" y="22">{{labels[2]}}</text>
+        <text x="180" y="42" :fill="accent">行驶 {{choice ?? '？'}} 分钟</text>
         <use class="moving" :href="refId('train')" :style="{transform:'translate('+(146+67*fillRatio)+'px, 103px)'}"/>
       </g>
       <g v-else>
-        <rect x="45" y="8" width="270" height="32" rx="12" fill="#fff9e2" stroke="#c79e62" stroke-width="1.5"/>
-        <text x="180" y="29">{{ labels.join('　·　') }}</text>
+        <rect x="18" y="6" width="324" height="38" rx="12" fill="#fff9e2" stroke="#c79e62" stroke-width="1.5"/>
+        <text x="180" y="29" class="sm">{{ labels.slice(kind===1?0:1).join('　｜　') }}</text>
         <path d="M30 51V101M330 51V101" stroke="#715845" stroke-width="4"/>
         <path d="M30 51h22l-5 8 5 8H30ZM330 51h-22l5 8-5 8h22Z" fill="#e96942"/>
         <path d="M30 122H330" stroke="#fffbda" stroke-width="3"/>
         <path v-if="picked" class="moving" :d="'M30 122h'+(300*fillRatio)" :stroke="accent" stroke-width="5"/>
-        <g v-if="routeHours>0 && routeHours<=16">
-          <path v-for="k in routeHours+1" :key="k" d="M0 118v8" stroke="#375e65" stroke-width="2" :transform="'translate('+(30+300*(k-1)/routeHours)+' 0)'"/>
-        </g>
+        <path :transform="'translate('+(30+300*(kind===1?v[0]*v[1]/Number(q.answer):v[1]*v[2]/v[0]))+' 0)'" d="M0 115v12" stroke="#375e65" stroke-width="3"/>
         <use class="moving" :href="refId('train')" :style="{transform:'translate('+(72+216*fillRatio)+'px, 103px)'}"/>
-        <text x="180" y="139" class="sm">{{ kind===1 ? '每段 1 小时' : picked ? '试跑 '+choice+' 小时' : '全程需要几小时？' }}</text>
+        <text x="180" y="137" class="sm">{{ kind===1 ? '共行 '+(choice ?? '？')+' 千米' : labels[0]+' · 还要 '+(choice ?? '？')+' 小时' }}</text>
       </g>
     </g>
 
@@ -206,7 +210,7 @@ const interactive = computed(() => {
         <rect x="-86" y="-36" width="172" height="57" rx="10" fill="#fff8d8"/>
         <circle v-for="x in [-63,63]" :key="x" :cx="x" cy="-38" r="2.8" fill="#875631"/>
         <text y="1" :style="{fontSize:formulaSize+'px'}">{{ visual.formula }}</text>
-        <rect x="-44" y="35" width="88" height="28" rx="14" :fill="accent"/>
+        <rect x="-55" y="35" width="110" height="28" rx="14" :fill="accent"/>
         <text y="55" fill="white" style="font-size:17px">= {{ choice ?? '？' }}</text>
       </g>
     </g>
@@ -235,16 +239,15 @@ const interactive = computed(() => {
             <path d="M-9 2Q-8 -3 -5 -4" stroke="#fff7cd" stroke-width="3" fill="none"/>
           </g>
           <g v-else>
-            <path d="M-20 2Q0 -30 20 2" fill="none" stroke="#8d542d" stroke-width="3"/>
-            <circle v-for="j in Math.min(v[2],10)" :key="j" :cx="(j-1)%5*9-18" :cy="6-Math.floor((j-1)/5)*10" r="5.2" fill="#ffb741" stroke="#c46b34"/>
-            <path d="M-26 9H26L21 22H-21Z" fill="#e6a258" stroke="#984a25" stroke-width="2"/>
+            <ellipse cy="3" rx="22" ry="18" fill="#7fcb63" stroke="#397746" stroke-width="2"/>
+            <path d="M-9 -13Q-22 3 -9 19M0 -14Q-6 3 0 20M8 -14Q21 4 8 19" fill="none" stroke="#398557" stroke-width="3"/>
           </g>
         </g>
         <g v-else>
           <path d="M0 -11Q-4 -20 11 -19L15 -13Q5 -8 0 -11" fill="#419661"/>
           <circle v-for="(pt,j) in [[-10,-4],[0,-6],[10,-4],[-5,5],[5,5],[0,14]]" :key="j" :cx="pt[0]" :cy="pt[1]" r="6" :fill="j%2?'#9a72bd':'#b88dd7'" stroke="#6c4892"/>
         </g>
-        <rect x="-42" y="29" width="84" height="27" rx="6" fill="#fff6d8" :stroke="kind===2 && amount===v[i]?accent:'#ad6b3b'" :stroke-width="kind===2 && amount===v[i]?3:1"/>
+        <rect x="-42" y="29" width="84" height="27" rx="6" fill="#fff6d8" :stroke="kind===2 && pricePair[i]?accent:'#ad6b3b'" :stroke-width="kind===2 && pricePair[i]?3:1"/>
         <text y="47" class="sm">{{ labels[i] }}</text>
         <text y="74" class="sm">{{ name }}</text>
       </g>
@@ -254,7 +257,7 @@ const interactive = computed(() => {
       </g>
       <g v-if="picked">
         <rect x="114" y="5" width="132" height="29" rx="12" :fill="accent"/>
-        <text x="180" y="25" fill="#fff">{{ ['合计','找回','最低价'][kind] }} {{ choice }} 元</text>
+        <text x="180" y="25" fill="#fff" class="sm">{{ ['合计','找回','两盒共'][kind] }} {{ choice }} 元</text>
       </g>
     </g>
 
@@ -267,9 +270,9 @@ const interactive = computed(() => {
         </g>
         <path d="M66 86H295" stroke="#fff0cb" stroke-width="2" stroke-dasharray="5 4"/>
         <path d="M68 105V111H304V105M197 105V111" fill="none" stroke="#244662" stroke-width="2"/>
-        <text x="130" y="128">{{ labels[0] }}</text><text x="250" y="128">{{ labels[1] }}</text>
+        <text x="130" y="128">{{ labels[0] }}</text><text x="250" y="128" class="sm">{{ labels[1] }} × {{labels[2]}}</text>
         <rect x="110" y="20" width="174" height="34" rx="15" fill="#fff4e3"/>
-        <text x="197" y="42" :fill="accent">共 {{ choice ?? '？' }} 厘米</text>
+        <text x="197" y="42" :fill="accent">剩 {{ choice ?? '？' }} 厘米</text>
       </g>
       <g v-else>
         <path d="M79 66L85 44H123L132 66L134 109H73Z" fill="#f9ebc2" stroke="#a6794f" stroke-width="2"/>
@@ -278,14 +281,15 @@ const interactive = computed(() => {
         <path d="M45 109H163" stroke="#ab6942" stroke-width="6"/>
         <rect x="59" y="106" width="91" height="30" rx="9" fill="#fffcdf" stroke="#ae6939" stroke-width="2"/>
         <text x="104" y="126">{{ labels[0] }}</text>
-        <text x="182" y="81" style="font-size:24px" :fill="accent">{{ kind===0?'+':'÷' }}</text>
+        <text v-if="kind===0" x="182" y="81" style="font-size:24px" :fill="accent">+</text>
+        <text v-else x="182" y="65" class="sm">{{ labels[1] }}</text>
         <g :transform="kind===0?'translate(258 87)':'translate(258 94) scale(.75)'">
           <path d="M-27 -15L-18 -34H18L27 -15L30 20H-30Z" fill="#ffeeac" stroke="#bb6e32" stroke-width="2.4"/>
           <path d="M-24 -12H24M-21 -33H21" stroke="#ef8267" stroke-width="6"/>
           <use :href="refId('berry')" y="1"/>
         </g>
         <rect x="212" y="106" width="94" height="30" rx="9" fill="#fffcdf" stroke="#ae6939" stroke-width="2"/>
-        <text x="259" y="126">{{ labels[1] }}</text>
+        <text x="259" y="126">{{ labels[kind===0?1:2] }}</text>
         <rect x="93" y="6" width="175" height="29" rx="12" fill="#fff7dd"/>
         <text x="180" y="26" :fill="accent">{{ kind===0?'合计':'分成' }} {{ choice ?? '？' }} {{ q.unit }}</text>
       </g>
@@ -298,21 +302,23 @@ const interactive = computed(() => {
         <path :d="triangle.path" fill="#b5e3e0" stroke="#316a88" stroke-width="2.5"/>
         <path v-for="(d,i) in triangle.sectors" :key="i" :d="d" :fill="i===2?accent:'#ffc554'" stroke="#316a88" stroke-width="1.3"/>
         <text :x="triangle.left-21" y="103">{{ v[0] }}°</text>
-        <text :x="triangle.right+21" y="103">{{ v[1] }}°</text>
+        <text :x="triangle.right+32" y="103" class="sm">大 {{ v[1] }}°</text>
         <text :x="triangle.x" :y="Math.max(24,triangle.y-5)" :fill="accent">{{ choice ?? '？' }}°</text>
-        <text x="180" y="126" class="sm" :fill="accent">{{ picked ? '三个角合计 '+(v[0]+v[1]+amount)+'°' : '三角形的内角' }}</text>
+        <text x="180" y="126" class="sm" :fill="accent">{{ picked ? '三个角合计 '+(v[0]*2+v[1]+amount)+'°' : '三角形的内角' }}</text>
       </g>
-      <g v-else :transform="'translate('+(159-board.w/2)+' '+(82-board.h/2)+')'">
+      <g v-else :transform="'translate('+(159-board.w/2)+' '+(71-board.h/2)+')'">
         <rect :width="board.w" :height="board.h" fill="#d3ede8"/>
         <rect v-if="kind===2 && picked" :width="board.w*fillRatio" :height="board.h" :fill="accent" opacity=".6"/>
         <g v-if="kind===2" stroke="#74b4b3" stroke-width=".8">
-          <path v-for="x in v[0]-1" :key="'x'+x" :d="'M'+x*board.unit+' 0v'+board.h"/>
+          <path v-for="x in board.cols-1" :key="'x'+x" :d="'M'+x*board.unit+' 0v'+board.h"/>
           <path v-for="y in v[1]-1" :key="'y'+y" :d="'M0 '+y*board.unit+'h'+board.w"/>
         </g>
         <rect :width="board.w" :height="board.h" fill="none" stroke="#317590" stroke-width="2"/>
         <rect v-if="kind===0" :width="board.w" :height="board.h" fill="none" :stroke="picked?accent:'#f3a02c'" stroke-width="4"
               pathLength="100" :stroke-dasharray="picked?(100*fillRatio)+' 100':'2 2'"/>
-        <text :x="board.w/2" y="-6">{{ labels[0] }}</text>
+        <path v-if="kind===0" :d="'M'+(board.w-board.gap)/2+' '+board.h+'h'+board.gap" stroke-width="5" stroke="#fff9e5" style="stroke-linecap:butt"/>
+        <text :x="board.w/2" y="-5">{{kind===0?labels[0]:right?(v[0]/2-v[1])+' 米':'长 ？'}}</text>
+        <text :x="board.w/2" :y="board.h+17" class="sm">{{kind===0?labels[2]:labels[0]}}</text>
         <text :x="board.w+6" :y="board.h/2+4" style="text-anchor:start">{{ labels[1] }}</text>
       </g>
     </g>
@@ -323,7 +329,7 @@ const interactive = computed(() => {
       <path d="M277 77H360V90H277ZM290 90H304V113H290ZM335 90H349V108H335Z" fill="#d39859" stroke="#805037" stroke-width="2"/>
       <path d="M290 83h1m22 0h1m23 0h1" stroke="#805037" stroke-width="3"/>
       <rect x="255" y="15" width="99" height="55" rx="8" fill="#fff3cb" stroke="#996033" stroke-width="2"/>
-      <text x="304" y="35" class="sm">码头余货</text><text x="304" y="59" :fill="accent" style="font-size:20px">{{ crates.left }}</text>
+      <text x="304" y="35" class="sm">{{ kind===1?'可发余货':'码头余货' }}</text><text x="304" y="59" :fill="accent" style="font-size:20px">{{ picked ? crates.left : '？' }}</text>
       <g class="moving" :style="{transform:right?'translateX(-10px)':'translateX(0)'}">
         <path d="M23 87V48H51V87Z" fill="#fff8d6" stroke="#356183" stroke-width="2"/>
         <path d="M19 49V43H55V49ZM26 42V30H35V42Z" fill="#ef7250" stroke="#8a4531" stroke-width="1.5"/>
@@ -331,20 +337,32 @@ const interactive = computed(() => {
         <path d="M15 86H227L237 79H258L238 106Q235 111 228 111H35Q28 111 24 104Z" fill="#215679" stroke="#24425a" stroke-width="2"/>
         <path d="M25 103H240L232 111H34Z" fill="#f17452"/>
         <path d="M45 95H209" stroke="#fff7d3" stroke-width="2.5" stroke-dasharray="4 10"/>
-        <g v-for="box in crates.count" :key="box" :transform="'translate('+(56+(box-1)%5*33)+' '+(60-Math.floor((box-1)/5)*28)+')'">
-          <rect width="31" height="25" rx="3" fill="#ffd283" stroke="#8c572a" stroke-width="1.5"/>
-          <rect v-for="item in crates.cap" :key="item" :x="3+(item-1)%4*6.5" :y="3+Math.floor((item-1)/4)*10" width="5" height="9" rx="1.6"
-                :fill="(box-1)*crates.cap+item>crates.shipped?'#fff5cc':'#359980'" stroke="#7f532c" stroke-width=".7"/>
+        <!-- Show the actual count in each crate. A battery per pixel would be unreadable at this capacity. -->
+        <g v-if="!canPack">
+          <g v-for="box in picked ? crates.count : 1" :key="box" :transform="'translate('+(56+(box-1)%5*35)+' '+(60-Math.floor((box-1)/5)*28)+')'">
+            <rect width="32" height="25" rx="4" fill="#ffd283" stroke="#8c572a" stroke-width="1.5"/>
+            <rect x="2" width="28" height="3" rx="1" :fill="box*crates.cap<=crates.shipped?'#168277':'#ff853d'"/>
+            <text x="16" y="18">{{ picked ? Math.min(crates.cap, Math.max(0, crates.shipped - (box-1)*crates.cap)) : crates.cap }}</text>
+          </g>
+        </g>
+        <g v-else>
+          <g v-for="n in 10" :key="n" :transform="'translate('+(55+(n-1)%5*37)+' '+(27+Math.floor((n-1)/5)*30)+')'"
+             class="pack" role="button" tabindex="0" :aria-pressed="n===amount" :aria-label="(kind===2?'剩下':'装入')+n+q.unit"
+             @click.stop="emit('pack',n)" @keydown.enter.stop.prevent="emit('pack',n)" @keydown.space.stop.prevent="emit('pack',n)">
+            <rect width="37" height="30" fill="transparent"/>
+            <rect x="1.5" y="1" width="34" height="27" rx="5" :fill="n===amount?'#14617c':n<amount?'#ffd283':'#fff8dc'" stroke="#835235" stroke-width="1.5"/>
+            <text x="18.5" y="20" :fill="n===amount?'white':shadow">{{ n }}</text>
+          </g>
         </g>
       </g>
       <path d="M5 114h53m6 0h12m119 0h50m28 12h54m7 0h14" stroke="#ddffff" stroke-width="2.5"/>
       <rect x="31" y="3" width="210" height="24" rx="10" fill="#fff9df"/>
       <text x="136" y="20" class="sm">{{ labels.join('　·　') }}</text>
-      <text x="133" y="136" fill="white">{{ picked?'已装 '+crates.shipped+'　·　用了 '+crates.count+' 箱':'样箱容量 '+crates.cap }}</text>
+      <text x="133" y="136" fill="white" class="sm">{{ picked?'已装 '+crates.shipped+' 节　·　用了 '+crates.count+' 箱':'样箱容量 '+crates.cap+' 节' }}</text>
     </g>
 
     <g v-else-if="visual.type==='star' && kind!==2">
-      <g v-for="n in [0,10,20,30]" :key="n">
+      <g v-for="n in [0,100,200,300]" :key="n">
         <path :d="'M51 '+chartY(n)+'h254'" stroke="#d4f1ff" stroke-width=".8" :opacity="n===0?1:.39"/>
         <text x="37" :y="chartY(n)+4" class="sm" fill="#f3f5f7">{{ n }}</text>
       </g>
@@ -354,9 +372,9 @@ const interactive = computed(() => {
         <text :x="91+i*85" :y="chartY(n)-5" fill="#fff7de">{{ n }}</text>
         <text :x="91+i*85" y="134" fill="#ffffff" class="sm">{{ labels[i] }}</text>
       </g>
-      <path v-if="picked && kind===1" :d="'M51 '+chartY(Math.min(40,amount))+'h254'" stroke="#fff6b2" stroke-dasharray="6 4" stroke-width="2"/>
-      <path v-if="picked && kind===0" :d="'M301 '+chartY(Math.min(...v))+'h9v-'+(Math.min(amount,39-Math.min(...v))*2.56)+'h-9'" fill="none" stroke="#fff3a9" stroke-width="2.2"/>
-      <text v-if="picked && kind===0 && amount+Math.min(...v)>39" x="332" y="74" class="sm" fill="#ffefc4">超出</text>
+      <path v-if="picked && kind===1" :d="'M51 '+chartY(Math.min(400,amount))+'h254'" stroke="#fff6b2" stroke-dasharray="6 4" stroke-width="2"/>
+      <path v-if="picked && kind===0" :d="'M301 '+chartY(Math.min(...v))+'h9v-'+(Math.min(amount,390-Math.min(...v))*.256)+'h-9'" fill="none" stroke="#fff3a9" stroke-width="2.2"/>
+      <text v-if="picked && kind===0 && amount+Math.min(...v)>390" x="332" y="74" class="sm" fill="#ffefc4">超出</text>
     </g>
     <g v-else>
       <rect x="45" y="38" width="86" height="79" rx="9" fill="#24516f" stroke="#7ce7db" stroke-width="1.7"/>
@@ -376,6 +394,8 @@ const interactive = computed(() => {
 <style scoped>
 .math-art{display:block;width:100%;height:100%;max-height:190px;min-width:0;overflow:visible;font-size:14px;font-weight:800;text-anchor:middle;stroke-linecap:round;stroke-linejoin:round;fill:#183c56;font-variant-numeric:tabular-nums}
 .math-art .sm{font-size:12.5px}
+.pack{cursor:pointer;touch-action:manipulation}
+.pack:hover rect:last-of-type,.pack:focus-visible rect:last-of-type{stroke:#0a4979;stroke-width:2.5}
 .moving{transition:transform .55s cubic-bezier(.2,.6,.4,1)}
 .blades{animation:spin 18s linear infinite}
 .blades.fast{animation-duration:3.5s}

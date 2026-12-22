@@ -4,14 +4,14 @@ import { ids, makeQuestion, sprint, feedback } from '../src/math.ts'
 
 // Reconstruct the expected results from the quantities shown to the child.
 const checkers = {
-  station: [(a,b) => b - a, (a,b) => a * b, (a,b) => a / b],
-  power: [(a,b,c) => a + b * c, (a,b,c) => (a + c) * b, (a,b,c) => a * b * c],
-  mill: [(a,b) => a * b, (a,b) => a / b, (a,b) => a * b],
-  shop: [(a,b) => a + b, (a,b,c) => a - b * c, Math.min],
-  cake: [(a,b) => 1000 * a + b, (a,b) => a / b, (a,b) => 100 * a + b],
-  build: [(a,b) => a + b + a + b, (a,b) => 180 - a - b, (a,b) => a * b],
-  dock: [(a,b) => Math.ceil(a / b), (a,b) => Math.floor(a / b), (a,b) => a % b],
-  star: [(...v) => Math.max(...v) - Math.min(...v), (a,b,c) => (a + b + c) / 3, (a,b) => 10000 * a + b],
+  station: [(a,b,c) => b - a - c, (a,b,c,d) => a*b + c*d, (a,b,c,d) => (a - b*c)/d],
+  power: [(a,b,c) => a + b*c, (a,b,c) => a*b + c*b, (a,b,c,d) => a*b*c - d],
+  mill: [(a,b) => a * b, (a,b) => a / b, (a,b,c) => a*b-c],
+  shop: [(a,b) => a+b, (a,b,c) => a-b-c, (a,b,c) => Math.min(a+b,b+c,c+a)],
+  cake: [(a,b) => Math.round(1000*a)+b, (a,b,c) => (a-b)/c, (a,b,c) => Math.round(100*a)-b*c],
+  build: [(a,b,c) => a + b + a + b - c, (a,b) => 180-a-(a+b), (a,b) => (a-2*b)*b/2],
+  dock: [(a,b) => Math.ceil(a / b), (a,b,c) => Math.floor((a-c)/b), (a,b,c,d) => (a+c*d)%b],
+  star: [(...v) => Math.max(...v) - Math.min(...v), (a,b,c) => (a + b + c) / 3, (a,b,c) => 10000*a+b+c],
 }
 
 function checkQuestion(q, expected, money = false) {
@@ -45,6 +45,14 @@ test('each place has three replayable activities with valid, varied answers', ()
         assert.equal(q.unit.length > 0, true)
         assert.deepEqual(q, makeQuestion(place, kind, seed))
         checkQuestion(q, checkers[place][kind](...q.visual.values), place === 'shop')
+        const [a,b] = q.visual.values
+        if (place==='mill') {
+          assert.ok(a>=100 && a<1000 && b>=10 && b<100)
+        }
+        if (place==='shop') assert.doesNotMatch(q.explanation, /[×÷]/)
+        if (place==='build' && kind===1) assert.equal(2*a+b+Number(q.answer),180)
+        if (place==='star' && kind!==2) assert.ok(q.visual.values.every(n => n < 340 && n >= 0))
+        assert.ok(Number(q.answer)>0)
         if (place === 'star' && kind === 2) assert.ok(q.choices.every(c => c.length <= 6))
         skills.add(q.skill)
         texts.add(q.text)
@@ -63,12 +71,16 @@ test('packing problems always leave a remainder and report the unused capacity c
   for (let seed = 0; seed < 500; seed++) {
     for (const kind of [0, 1, 2]) {
       const q = makeQuestion('dock', kind, seed)
-      const [total, capacity] = q.visual.values
+      const [initial, capacity, count, each] = q.visual.values
+      const total = kind===0 ? initial : kind===1 ? initial-count : initial+count*each
+      assert.ok(capacity >= 10 && capacity <= 99)
+      assert.ok(q.choices.every(n=> Number(n)<=10))
       const full = Math.floor(total / capacity)
       const rest = total % capacity
       assert.ok(rest > 0 && rest < capacity)
       if (kind === 0) assert.ok(feedback(q, String(full)).includes('剩 ' + rest + ' 节'))
       if (kind === 1) assert.ok(feedback(q, String(full + 1)).includes('差 ' + (capacity - rest) + ' 节'))
+      if (kind === 2) assert.ok(feedback(q, '0').includes('装 ' + total + ' 节'))
     }
   }
 })
@@ -86,7 +98,8 @@ test('sprint uses exact mental arithmetic and four distinct answers', () => {
     assert.deepEqual(q, sprint(seed))
     const [a, symbol, b] = q.visual.formula.split(' ')
     const expected = ops[symbol](Number(a), Number(b))
-    assert.ok(Number.isInteger(expected) && expected > 0 && expected < 100)
+    assert.ok(Number.isInteger(expected) && expected > 0 && expected < 4000)
+    assert.ok(Number(a)>=10 && Number(b)>=10)
     checkQuestion(q, expected)
     seen.add(symbol)
   }

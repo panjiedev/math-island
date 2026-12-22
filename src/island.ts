@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { locations, center, W, H, order, type Point } from './places'
 import type {Place} from './math'
+import {pickups, relics, relicData, type WalkTarget, type Expedition} from './treasure'
 
 const len=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const routes=order.map(id=>[center,...locations[id].path])
@@ -40,11 +41,14 @@ type Hooks = {
   paused:()=>boolean; chase:()=>boolean; completed:()=>boolean; costume:()=>number; petLevel:()=>number
   focus:(x:number)=>void; onReady:()=>void; arrive:(id:Place)=>void; onShade:()=>void;
   moving:(id:Place|null)=>void; caught:()=>void
+  expedition:()=>Expedition; visit:(t:WalkTarget)=>void
 }
 export class Island extends Phaser.Scene {
   constructor(private hooks:Hooks){super('island')}
   pos:Point=[...start]
   private goal:Place|null=null
+  private seek:WalkTarget|null=null
+  private lastTouch:WalkTarget|null=null
   private steps:Point[]=[]
   private pressed=new Set<string>()
   private boy!:Phaser.GameObjects.Image
@@ -87,19 +91,32 @@ export class Island extends Phaser.Scene {
     })
     this.hooks.onReady()
   }
+  find(t:WalkTarget){
+    this.goal=null;this.hooks.moving(null)
+    this.seek=t
+    this.steps=route(this.pos,typeof t==='number'?pickups[t]:relicData[t].gate)
+  }
   travel(id:Place){
+    this.seek=null
     this.goal=id; this.steps=route(this.pos,locations[id].path.at(-1)!)
     this.hooks.moving(id)
   }
   walk(p:Point){
     const id=order.find(k=>{const [a,b,c,d]=locations[k].hit;return p[0]>=a&&p[0]<=c&&p[1]>=b&&p[1]<=d})
-    if(id){this.travel(id);return}
+    const hunt=this.hooks.expedition().hunting
+    if(hunt){
+      const i=pickups.findIndex(pick=>len(p,pick)<62)
+      if(i>=0){this.find(i);return}
+    }
+    if(id&&!hunt){this.travel(id);return}
+    this.seek=null
     if(this.chaseTime>0&&len(p,this.ghostPos)<54){this.challenge();return}
     this.goal=null
     this.hooks.moving(null)
     this.steps=route(this.pos,p)
   }
   home(){
+    this.seek=null
     this.goal=null;this.hooks.moving(null)
     this.steps=route(this.pos,start)
   }
@@ -108,12 +125,20 @@ export class Island extends Phaser.Scene {
     this.hooks.caught()
   }
   private manual(dx:number,dy:number,d:number){
-    this.steps=[]
+    this.steps=[];this.seek=null
     if(this.goal){this.goal=null;this.hooks.moving(null)}
     const mag=Math.hypot(dx,dy)
     const want:Point=[this.pos[0]+dx*d/mag,this.pos[1]+dy*d/mag]
     const lane=project(want)
     this.pos=lane.d<26?want:scaleDist(lane.pt,want,26)
+    const e=this.hooks.expedition()
+    const targets:WalkTarget[]=e.hunting?pickups.map((_,i)=>i):relics.filter(k=>!e.keys.includes(k))
+    const hit=targets.find(t=>len(this.pos,typeof t==='number'?pickups[t]:relicData[t].gate)<35)
+    if(hit!==undefined&&hit!==this.lastTouch){
+      this.lastTouch=hit;this.pressed.clear();this.hooks.visit(hit);return
+    }
+    if(hit===undefined)this.lastTouch=null
+    if(e.hunting)return
     const near=order.find(k=>len(this.pos,locations[k].path.at(-1)!)<42)
     if(near){this.pressed.clear();this.hooks.arrive(near)}
   }
@@ -134,6 +159,9 @@ export class Island extends Phaser.Scene {
         this.pos=scaleDist(this.pos,next,remaining)
         if(d<=remaining)this.steps.shift()
         remaining-=d
+      }
+      if(!this.steps.length && this.seek!==null){
+        const t=this.seek; this.seek=null;this.lastTouch=t;this.hooks.visit(t)
       }
       if(!this.steps.length && this.goal){
         const id=this.goal;this.goal=null
@@ -160,7 +188,14 @@ export class Island extends Phaser.Scene {
     const bounce=walk?Math.abs(Math.sin(t*15))*10:Math.sin(t*3)*2
     const costume=this.hooks.costume()
     if(costume){
-      g.lineStyle(6,[0,0x13cee1,0xc086ff,0xffc528][costume],.9).strokeEllipse(x,y,112,45)
+      if(costume===4){
+        const hues=[0xff7566,0xffd534,0x40e9a2,0x43c7ff,0xc282ff]
+        for(let k=0;k<15;k++){
+          const angle=k*2*Math.PI/15+t*1.6
+          g.fillStyle(hues[k%5],.98).fillEllipse(x+56*Math.cos(angle),y+22*Math.sin(angle),13,9)
+        }
+        for(const [j,p] of this.dust.entries())g.fillStyle(hues[j%5],.86).fillCircle(p.x,p.y+3,10-(t-p.t)*15)
+      } else g.lineStyle(6,[0,0x13cee1,0xc086ff,0xffc528][costume],.9).strokeEllipse(x,y,112,45)
       for(let i=0;i<6;i++)fx.fillStyle(0xfffcbb,.9).fillCircle(x+54*Math.cos(i*1.047+t*2),y-20+22*Math.sin(i*1.047+t*2)-15*Math.sin(t*3+i),3)
     }
     g.fillStyle(0x49331c,.25).fillEllipse(x,y+3,78,25)

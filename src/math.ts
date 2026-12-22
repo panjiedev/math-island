@@ -60,68 +60,71 @@ const yuan = (cents: number) => (cents / 100).toFixed(2)
 
 const station: Template[] = [
   r => {
-    const h = r(7, 17), m = r(6, 11) * 5, n = r(1, 5) * 5
-    const start = 60 * h + m, end = 60 * (h + 1) + n
+    const h = r(7, 15), m = r(6, 11) * 5, n = r(1, 5) * 5, stops = r(2, 5) * 5
+    const start = 60 * h + m, end = 60 * (h + r(2, 4)) + n
+    const elapsed = end - start
     return {
-      skill: '经过时间', text: `小火车 ${clock(start)} 出发，${clock(end)} 到达海边。路上用了多少分钟？`,
-      unit: '分钟', correct: end - start, distractors: [100 - m + n, 60 - m, m + n, 60 - n],
-      values: [start, end], labels: [clock(start), clock(end)],
-      hint: '先算离下一个整点还差几分钟，再加上整点后经过的分钟数。',
-      explanation: `到 ${h + 1} 点还有 ${60 - m} 分钟，再过 ${n} 分钟到站，共 ${60 - m} + ${n} = ${end - start} 分钟。`
+      skill: '实际行驶时间', text: `列车 ${clock(start)} 出发，${clock(end)} 到站，中途共停了 ${stops} 分钟。实际行驶了几分钟？`,
+      unit: '分钟', correct: elapsed - stops, distractors: [elapsed, elapsed + stops, elapsed - stops - 60, elapsed - stops + 40],
+      values: [start, end, stops], labels: [clock(start), clock(end), `中停 ${stops} 分钟`],
+      hint: '把时刻都换成从零点起的分钟数，相减后再扣除停车时间。',
+      explanation: `从出发到到站共 ${Math.floor(elapsed/60)} 小时 ${elapsed%60} 分，合 ${elapsed} 分钟。行驶了 ${elapsed} − ${stops} = ${elapsed - stops} 分钟。`
     }
   },
   r => {
-    const speed = r(32, 85), hours = r(2, 7), distance = speed * hours
+    const v = r(62, 97), first = r(2, 4), change = r(8, 22), last = r(2, 5)
+    const d = v * first + (v - change) * last
     return {
-      skill: '行程求路程', text: `环岛列车每小时行 ${speed} 千米，行驶 ${hours} 小时，一共走了多少千米？`,
-      unit: '千米', correct: distance, distractors: [distance - speed, distance + speed, speed + hours],
-      values: [speed, hours], labels: [`${speed} 千米/时`, `${hours} 小时`],
-      hint: '每小时行驶的路程相同，路程等于速度乘时间。',
-      explanation: `${hours} 小时就是 ${hours} 个 ${speed} 千米，${speed} × ${hours} = ${distance} 千米。`
+      skill: '分段求路程', text: `列车以每小时 ${v} 千米行驶 ${first} 小时，再减速到每小时 ${v-change} 千米行驶 ${last} 小时。共行多少千米？`,
+      unit: '千米', correct: d, distractors: [v * (first + last), (v - change) * (first + last), v * (first + last) - change],
+      values: [v, first, v - change, last], labels: [`前 ${first} 小时 · ${v} 千米/时`, `后 ${last} 小时 · ${v-change} 千米/时`],
+      hint: '每一段的路程都等于这段的速度乘时间。分别算完再合起来。',
+      explanation: `前段 ${v} × ${first} = ${v * first} 千米，后段 ${v-change} × ${last} = ${(v-change)*last} 千米。两段共 ${d} 千米。`
     }
   },
   r => {
-    const speed = r(24, 76), hours = r(3, 9), distance = speed * hours
+    const v = r(54, 79), t = r(2, 4), next = r(38, 52), hours = r(3, 9)
+    const distance = v * t + hours * next
     return {
-      skill: '行程求时间', text: `到灯塔全程 ${distance} 千米，快车每小时行 ${speed} 千米。中途不停，几小时能到？`,
-      unit: '小时', correct: hours, distractors: [hours - 1, hours + 2, hours - 2],
-      values: [distance, speed], labels: [`${distance} 千米`, `${speed} 千米/时`],
-      hint: '看总路程里有几个每小时走的路程。',
-      explanation: `用路程除以速度，${distance} ÷ ${speed} = ${hours} 小时。`
+      skill: '剩余行程', text: `全程 ${distance} 千米，已按每小时 ${v} 千米行驶 ${t} 小时。余程每小时行 ${next} 千米，还要几小时？`,
+      unit: '小时', correct: hours, distractors: [hours + t, hours + 1, hours - 1],
+      values: [distance, v, t, next], labels: [`全程 ${distance} 千米`, `已行 ${t} 小时 · ${v} 千米/时`, `余程 ${next} 千米/时`],
+      hint: '先用总路程减去已行路程，再用剩余路程除以新的速度。',
+      explanation: `还剩 ${distance} − ${v} × ${t} = ${next * hours} 千米，还要 ${next * hours} ÷ ${next} = ${hours} 小时。`
     }
   }
 ]
 
 const power: Template[] = [
   r => {
-    const a = r(16, 79), b = r(3, 9), c = r(4, 9), total = a + b * c
+    const a = r(150, 420), b = r(12, 28), c = r(8, 17), total = a + b * c
     return {
       skill: '混合运算', text: `灯塔已有 ${a} 格电，${b} 台风机又各送来 ${c} 格。现在共有多少格电？`,
-      unit: '格', correct: total, distractors: [(a + b) * c, a + b + c, total - c],
+      unit: '格', correct: total, distractors: [(a + b) * c, total - 100, total - c],
       values: [a, b, c], formula: `${a} + ${b} × ${c}`,
       hint: '先用乘法算出所有风机送来的电量，再加上原来的电量。',
       explanation: `先算 ${b} × ${c} = ${b * c} 格，再算 ${a} + ${b * c} = ${total} 格。`
     }
   },
   r => {
-    const a = r(12, 48), b = 100 - a, c = r(3, 9)
+    const a = r(12, 48), b = 100 - a, c = r(12, 47)
     return {
       skill: '乘法分配律', text: `东区装了 ${a} 组灯，西区装了 ${b} 组灯。每组都有 ${c} 盏，共装了几盏灯？`,
-      unit: '盏', correct: (a + b) * c, distractors: [a + b * c, a * c + b, 90 * c],
+      unit: '盏', correct: (a + b) * c, distractors: [a + b * c, 100 * (c + 1), 90 * c],
       values: [a, c, b], formula: `${a} × ${c} + ${b} × ${c}`,
       hint: '每组盏数相同，先把东西两区的组数凑成整百。',
       explanation: `合起来算更快，(${a} + ${b}) × ${c} = 100 × ${c} = ${100 * c} 盏。`
     }
   },
   r => {
-    const a = r(0, 1) ? 25 : 125, b = r(3, 9), c = a === 25 ? 4 : 8
+    const a = r(0, 1) ? 25 : 125, b = r(11, 25), c = a === 25 ? 4 : 8, spare = r(121, 395)
     const total = a * b * c
     return {
-      skill: '乘法交换与结合', text: `电站每排铺 ${a} 块太阳能板，每区有 ${b} 排。${c} 个区共铺多少块？`,
-      unit: '块', correct: total, distractors: [total / 10, total - a * c, a * (b + c)],
-      values: [a, b, c], formula: `${a} × ${b} × ${c}`,
-      hint: '连乘时可以换顺序。找两个乘起来正好是整百或整千的数。',
-      explanation: `先算首尾两个数，${a} × ${c} = ${a * c}，再算 ${a * c} × ${b} = ${total} 块。`
+      skill: '乘法交换与结合', text: `每排 ${a} 块太阳能板，每区 ${b} 排，共 ${c} 区。其中 ${spare} 块检修，还能用多少块？`,
+      unit: '块', correct: total - spare, distractors: [total, total + spare, total - spare - 100],
+      values: [a, b, c, spare], formula: `${a} × ${b} × ${c} − ${spare}`,
+      hint: '连乘时可以换顺序。先凑整百或整千，算出总数后再减去检修的数量。',
+      explanation: `(${a} × ${c}) × ${b} = ${total} 块。扣除检修的板，还能用 ${total} − ${spare} = ${total - spare} 块。`
     }
   }
 ]
@@ -148,152 +151,166 @@ const mill: Template[] = [
     }
   },
   r => {
-    const a = r(11, 48), b = r(2, 9), total = a * b * 100
+    const daily = r(112, 359), days = r(12, 26), shipped = r(345, 1199)
+    const total = daily * days
     return {
-      skill: '因数末尾有零的乘法', text: `每车能装 ${a * 10} 袋小麦，${b * 10} 辆这样的车能装多少袋？`,
-      unit: '袋', correct: total, distractors: [total / 10, total * 10, total - 100],
-      values: [a * 10, b * 10], formula: `${a * 10} × ${b * 10}`,
-      hint: '把两个因数末尾的零各去掉一个，算完再把积扩大到原来的 100 倍。',
-      explanation: `先算 ${a} × ${b} = ${a * b}，再算 ${a * b} × 100 = ${total} 袋。`
+      skill: '产量与库存', text: `工坊每天生产 ${daily} 袋面粉，连续生产 ${days} 天。这批面粉运走 ${shipped} 袋后，还剩几袋？`,
+      unit: '袋', correct: total - shipped, distractors: [total, total + shipped, total - shipped + 100],
+      values: [daily, days, shipped], formula: `${daily} × ${days} − ${shipped}`,
+      hint: '先算每天的产量乘天数，得出总产量。已经运走的部分要扣掉。',
+      explanation: `共生产 ${daily} × ${days} = ${total} 袋。还剩 ${total} − ${shipped} = ${total - shipped} 袋。`
     }
   }
 ]
 
 const shop: Template[] = [
   r => {
-    const a = r(301, 985), b = r(146, 679), total = a + b
+    // 分位相加一定进位，避免只需对齐整数位的题。
+    const a = r(131, 329) * 10 + r(6, 9), b = r(87, 196) * 10 + r(5, 9), total = a + b
     return {
-      skill: '小数加法', text: `一袋苹果 ${yuan(a)} 元，一袋梨 ${yuan(b)} 元。各买一袋共付多少元？`,
+      skill: '小数进位加法', text: `一袋苹果 ${yuan(a)} 元，一袋梨 ${yuan(b)} 元。各买一袋共付多少元？`,
       unit: '元', correct: total, distractors: [total - 10, total - 100, total + 10],
       values: [a / 100, b / 100], labels: [`${yuan(a)} 元`, `${yuan(b)} 元`],
       hint: '将小数点对齐。从分开始加，满 10 分进 1 角。',
-      explanation: `${a} + ${b} = ${total} 分，换成元就是 ${yuan(total)} 元。`
+      explanation: `${yuan(a)} + ${yuan(b)} = ${yuan(total)} 元。分位相加得 ${a % 10 + b % 10} 分，要向角位进 1。`
     }
   },
   r => {
-    const pay = 2000, price = r(12, 47) * 10, count = r(2, 4), change = pay - price * count
+    const pay = 5000, oranges = r(1021, 2389), melon = r(811, 1946)
+    const price = oranges + melon, change = pay - price
     return {
-      skill: '购物找零', text: `橙子每个 ${yuan(price)} 元，买 ${count} 个，付 20 元。该找回多少元？`,
-      unit: '元', correct: change, distractors: [pay - price, change + 100, price * count],
-      values: [20, price / 100, count], labels: ['20 元', `${yuan(price)} 元`, `${count} 个`],
-      hint: '先用加法合计每个橙子的钱，再用付出的钱减去总价。',
-      explanation: `${count} 个橙子共 ${price * count / 10} 角，200 − ${price * count / 10} = ${change / 10} 角，找回 ${yuan(change)} 元。`
+      skill: '购物找零', text: `买橙子花了 ${yuan(oranges)} 元，又买了 ${yuan(melon)} 元的西瓜。付 50 元，应找回多少元？`,
+      unit: '元', correct: change, distractors: [pay - oranges, change + 100, price, change - 10],
+      values: [50, oranges / 100, melon / 100], labels: ['50 元', `${yuan(oranges)} 元`, `${yuan(melon)} 元`],
+      hint: '先合计橙子和西瓜的价格，再从 50.00 元中减去总价。',
+      explanation: `共花 ${yuan(oranges)} + ${yuan(melon)} = ${yuan(price)} 元，应找回 50.00 − ${yuan(price)} = ${yuan(change)} 元。`
     }
   },
   r => {
-    const whole = r(3, 15) * 100, jiao = r(2, 8) * 10
-    const best = whole + jiao + r(1, 4)
-    const prices = shuffled([best, whole + jiao + r(5, 9), whole + jiao + 10], r)
+    const base = r(13, 29) * 100
+    const a = base + r(2, 39), b = base + r(40, 79), c = base + r(80, 118)
+    const prices = shuffled([a, b, c], r)
     const labels = prices.map(x => `${yuan(x)} 元`)
     return {
-      skill: '小数大小比较', text: `三家店同样一盒葡萄分别卖 ${labels.join('、')}。最便宜的一盒要多少元？`,
-      unit: '元', correct: best, distractors: [...prices, whole + jiao],
+      skill: '小数比较与选购', text: `三家店各剩一盒葡萄，分别卖 ${labels.join('、')}。买两盒最少要多少元？`,
+      unit: '元', correct: a + b, distractors: [a + c, b + c, a + a],
       values: prices.map(n => n / 100), labels,
-      hint: '先看元，再比角。元和角都相同，就比较分。',
-      explanation: `按价格从低到高排，${[...prices].sort((a, b) => a - b).map(yuan).join(' ＜ ')}，最低是 ${yuan(best)} 元。`
+      hint: '每家只有一盒。先比较三个价格，排除最贵的那盒，再将另两个价格相加。',
+      explanation: `${yuan(a)} ＜ ${yuan(b)} ＜ ${yuan(c)}，选最便宜的两盒，共 ${yuan(a)} + ${yuan(b)} = ${yuan(a + b)} 元。`
     }
   }
 ]
 
 const cake: Template[] = [
   r => {
-    const kg = r(1, 9), g = r(2, 89) * 10
+    const flour = r(105, 398) * 10, extra = r(135, 849)
     return {
-      skill: '千克和克', text: `烤蛋糕要用 ${kg} 千克 ${g} 克面粉。把秤调到“克”，应称多少克？`,
-      unit: '克', correct: kg * 1000 + g, distractors: [kg * 100 + g, kg * 1000 + g / 10, kg * 1000 - g],
-      values: [kg, g], labels: [`${kg} 千克`, `${g} 克`],
-      hint: '1 千克等于 1000 克，先将千克换成克。',
-      explanation: `${kg} 千克是 ${kg * 1000} 克，${kg * 1000} + ${g} = ${kg * 1000 + g} 克。`
+      skill: '小数质量换算', text: `烘焙屋原有 ${(flour / 1000).toFixed(2)} 千克面粉，又补了 ${extra} 克。现在共有多少克？`,
+      unit: '克', correct: flour + extra, distractors: [flour / 10 + extra, flour - extra, flour + extra + 100],
+      values: [flour / 1000, extra], labels: [`${(flour / 1000).toFixed(2)} 千克`, `${extra} 克`],
+      hint: '1 千克等于 1000 克，把千克数的小数点向右移三位后再加。',
+      explanation: `${(flour / 1000).toFixed(2)} 千克是 ${flour} 克，合计 ${flour} + ${extra} = ${flour + extra} 克。`
     }
   },
   r => {
-    const g = r(3, 15) * 5, packs = r(4, 12), total = g * packs
+    const g = r(24, 45), packs = r(12, 22), reserve = r(51, 198), total = g * packs + reserve
     return {
-      skill: '按质量分装', text: `${total} 克饼干，每袋装 ${g} 克，正好能装满几袋？`,
-      unit: '袋', correct: packs, distractors: [packs + 2, packs - 1, packs + 1],
-      values: [total, g], labels: [`${total} 克`, `${g} 克/袋`],
-      hint: '用总质量除以每袋的质量，得到需要的袋数。',
-      explanation: `${total} ÷ ${g} = ${packs} 袋。每袋 ${g} 克，合起来正好 ${total} 克。`
+      skill: '预留后分装', text: `烤了 ${total} 克饼干，留出 ${reserve} 克试吃，其余每袋装 ${g} 克。正好能装满几袋？`,
+      unit: '袋', correct: packs, distractors: [Math.floor(total / g), packs - 1, packs + 2, packs - 2],
+      values: [total, reserve, g], labels: [`${total} 克`, `预留 ${reserve} 克`, `${g} 克/袋`],
+      hint: '先扣除留作试吃的部分，再用可以装袋的质量除以每袋的质量。',
+      explanation: `可分装 ${total} − ${reserve} = ${g * packs} 克，${g * packs} ÷ ${g} = ${packs} 袋。`
     }
   },
   r => {
-    const m = r(1, 8), cm = r(1, 89)
+    const per = r(24, 49), boxes = r(11, 18), used = per * boxes, left = r(57, 239), length = used + left
     return {
-      skill: '米和厘米', text: `装饰蛋糕盒的彩带长 ${m} 米 ${cm} 厘米。这条彩带一共长多少厘米？`,
-      unit: '厘米', correct: m * 100 + cm, distractors: [m * 10 + cm, m * 1000 + cm, m * 100 - cm],
-      values: [m, cm], labels: [`${m} 米`, `${cm} 厘米`],
-      hint: '1 米等于 100 厘米，换成同一单位后再相加。',
-      explanation: `${m} 米是 ${m * 100} 厘米，再加 ${cm} 厘米，一共 ${m * 100 + cm} 厘米。`
+      skill: '长度换算与应用', text: `一卷彩带长 ${(length / 100).toFixed(2)} 米。每盒用 ${per} 厘米，包了 ${boxes} 盒后还剩多少厘米？`,
+      unit: '厘米', correct: left, distractors: [used, length - per, left + per, left - per],
+      values: [length / 100, per, boxes], labels: [`${(length / 100).toFixed(2)} 米`, `${per} 厘米/盒`, `${boxes} 盒`],
+      hint: '先把米换成厘米，再算所有盒子一共用掉多少厘米，最后求差。',
+      explanation: `原长 ${length} 厘米，用掉 ${per} × ${boxes} = ${used} 厘米，还剩 ${length} − ${used} = ${left} 厘米。`
     }
   }
 ]
 
-function rectangle(area: boolean): Template {
-  return r => {
-    const a = r(10, 17), b = r(5, 9)
-    const values = [a, b], labels = [`${a} 米`, `${b} 米`]
-    return area ? {
-      skill: '长方形面积', text: `木屋地板长 ${a} 米，宽 ${b} 米。铺满这块长方形地面需多少平方米木板？`,
-      unit: '平方米', correct: a * b, distractors: [2 * (a + b), a + b, a * (b - 1)], values, labels,
-      hint: '把地面看成许多 1 平方米的方格。数一数有几排，每排有几格。',
-      explanation: `面积等于长乘宽，${a} × ${b} = ${a * b} 平方米。`
-    } : {
-      skill: '长方形周长', text: `给长 ${a} 米、宽 ${b} 米的长方形花圃围一圈篱笆，不留缺口。需要多少米？`,
-      unit: '米', correct: (a + b) * 2, distractors: [a * b, a + b, a * 2 + b], values, labels,
-      hint: '长方形有两条长、两条宽，围一圈要把四条边都加上。',
-      explanation: `两长加两宽，(${a} + ${b}) × 2 = ${(a + b) * 2} 米。`
-    }
-  }
-}
-
 const build: Template[] = [
-  rectangle(false),
   r => {
-    const a = r(7, 15) * 5, b = r(8, 15) * 5, c = 180 - a - b
+    const a = r(21, 38), b = r(11, 19), gate = r(2, 6)
     return {
-      skill: '三角形内角和', text: `三角形屋架的两个内角分别是 ${a}° 和 ${b}°，第三个内角是多少度？`,
-      unit: '°', correct: c, distractors: [a + b, 180 - a, c + 10, c - 5],
-      values: [a, b], labels: [`${a}°`, `${b}°`],
-      hint: '三角形的三个内角合起来是 180°，从中减去两个已知角。',
-      explanation: `180° − ${a}° − ${b}° = ${c}°。三个角相加正好是 180°。`
+      skill: '周长与门宽', text: `长方形花圃长 ${a} 米，宽 ${b} 米。四周围篱笆，留出 ${gate} 米宽的入口。要用多少米篱笆？`,
+      unit: '米', correct: 2 * (a + b) - gate, distractors: [2 * (a + b), 2 * (a + b - gate), a + b - gate],
+      values: [a, b, gate], labels: [`${a} 米`, `${b} 米`, `入口 ${gate} 米`],
+      hint: '先算出完整的周长。入口只在一条边上，从周长里扣除一次。',
+      explanation: `完整周长是 (${a} + ${b}) × 2 = ${2 * (a + b)} 米。留出入口后需 ${2 * (a + b)} − ${gate} = ${2 * (a + b) - gate} 米。`
     }
   },
-  rectangle(true)
+  r => {
+    const a = r(35, 55), diff = r(8, 20), b = a + diff, c = 180 - a - b
+    return {
+      skill: '三角形内角和', text: `三角形屋架的左下角是 ${a}°，右下角比左下角大 ${diff}°。顶角是多少度？`,
+      unit: '°', correct: c, distractors: [180 - a - diff, 180 - 2 * a, c + 2 * diff, b],
+      values: [a, diff], labels: [`左角 ${a}°`, `右角大 ${diff}°`],
+      hint: '先把相差的度数加到左下角上，得到右下角，再用 180° 减去两个角。',
+      explanation: `右下角是 ${a}° + ${diff}° = ${b}°，顶角是 180° − ${a}° − ${b}° = ${c}°。`
+    }
+  },
+  r => {
+    const length = r(20, 35), width = r(11, 19), perimeter = 2 * (length + width)
+    return {
+      skill: '已知周长求面积', text: `长方形木料场的周长为 ${perimeter} 米，宽 ${width} 米。木料场的面积是多少平方米？`,
+      unit: '平方米', correct: length * width, distractors: [perimeter * width, perimeter / 2 * width, (length - 1) * width],
+      values: [perimeter, width], labels: [`周长 ${perimeter} 米`, `${width} 米`],
+      hint: '周长的一半等于一条长加一条宽。先求长，再求面积。',
+      explanation: `长是 ${perimeter} ÷ 2 − ${width} = ${length} 米。面积是 ${length} × ${width} = ${length * width} 平方米。`
+    }
+  }
 ]
 
 function packing(kind: number): Template {
   return r => {
-    // 保证有余数，使进一、去尾和求余数三种问题的区别在图上可见。
-    const size = r(4, 8), full = r(3, 7), extra = r(1, size - 1), total = size * full + extra
-    const intro = `码头有 ${total} 节电池，`
+    // 第三题由两批货组成，运完满箱后求余数。操作区可点选 0–10。
+    const size = r(18, 36), full = r(4, 8), extra = r(1, kind === 2 ? 9 : size - 1)
+    const total = size * full + extra
+    const reserve = r(18, 43), bags = r(3, 5), per = r(8, 12)
+    const initial = [total, total + reserve, total - bags * per][kind]
     const divide = `${total} ÷ ${size} = ${full}（箱）……${extra}（节）。`
+    const values = [[total, size], [initial, size, reserve], [initial, size, bags, per]][kind]
+    const label = [`${total} 节`, `${initial} − ${reserve} 节`, `${initial} + ${bags} × ${per} 节`][kind]
     return {
-      skill: ['进一法装箱', '整箱发货', '有余数的除法'][kind],
-      text: intro + [
+      skill: ['进一法装箱', '预留后整箱发货', '合并后求余数'][kind],
+      text: `码头有 ${initial} 节电池，` + [
         `每箱最多装 ${size} 节。要全部运走，至少要几箱？`,
-        `每箱装 ${size} 节，只发满箱。最多能发几箱？`,
-        `每箱装 ${size} 节，装完所有能装满的箱子后，还剩几节？`
+        `先留出 ${reserve} 节，其余每箱装 ${size} 节，只发满箱。最多能发几箱？`,
+        `又运来 ${bags} 包，每包 ${per} 节。合起来每 ${size} 节装满一箱，尽量装满后剩几节？`
       ][kind],
       unit: kind === 2 ? '节' : '箱', correct: [full + 1, full, extra][kind],
-      distractors: kind === 2 ? [extra - 1, extra + 1, full, size, 0] : [full, full + 1, full - 1, full + 2],
-      values: [total, size], labels: [`${total} 节`, `${size} 节/箱`],
+      distractors: kind === 2 ? [extra - 1, extra + 1, full, 5, 0] : [full, full + 1, full - 1, full + 2],
+      values, labels: [label, `${size} 节/箱`],
       hint: [
-        '先算能装满几箱。剩下的电池也要运走，别把它们留在码头。',
-        '只发满箱，最后不够装一箱的电池要留在码头。',
-        '算出满箱能装走多少节，再用总数减去它。剩下的数一定小于每箱容量。'
+        '用总数除以每箱容量。剩下的电池也要运走，别把它们留在码头。',
+        '先从总数中减去预留数量，再除以每箱容量。不能装满的部分要留在码头。',
+        '先算新运来的数量，再加上原有的数量。求这些电池装完满箱后剩下的节数。'
       ][kind],
-      explanation: divide + [
-        `余下 ${extra} 节还要一箱，至少要 ${full + 1} 箱。`,
-        `余下 ${extra} 节不够装满一箱，只能发 ${full} 箱。`,
-        `余数就是还剩的 ${extra} 节。`
+      explanation: [
+        divide + `余下 ${extra} 节还要一箱，至少要 ${full + 1} 箱。`,
+        `可发 ${initial} − ${reserve} = ${total} 节。` + divide + `只发 ${full} 个满箱。`,
+        `共 ${initial} + ${bags} × ${per} = ${total} 节。` + divide + `剩 ${extra} 节。`
       ][kind]
     }
   }
 }
 
+// 数字题、码头操作和错题提示共用同一份可装货物量。
+export function cargo(q: Question) {
+  const [initial, cap, adjust, per] = q.visual.values
+  const total = q.kind === 0 ? initial : q.kind === 1 ? initial - adjust : initial + adjust * per
+  return { total, cap }
+}
+
 const star: Template[] = [
   r => {
-    const low = r(5, 14), high = r(24, 35), mid = r(low + 1, high - 1)
+    const low = r(53, 115), high = r(211, 337), mid = r(low + 1, high - 1)
     const values = shuffled([low, mid, high], r)
     return {
       skill: '条形统计图', text: `三晚分别记录了 ${values.join('、')} 颗流星。最多的一晚比最少的一晚多几颗？`,
@@ -304,24 +321,25 @@ const star: Template[] = [
     }
   },
   r => {
-    const mean = r(12, 28), a = r(2, 7), b = r(2, 7)
+    const mean = r(126, 273), a = r(24, 68), b = r(15, 65)
     const values = shuffled([mean - a, mean + b, mean + a - b], r)
     return {
       skill: '平均数', text: `三晚分别看到 ${values.join('、')} 颗流星。平均每晚看到几颗？`,
-      unit: '颗', correct: mean, distractors: [...values, mean + 1, mean - 1],
+      unit: '颗', correct: mean, distractors: [...values, mean + 10, mean - 10],
       values, labels: ['周一', '周二', '周三'],
       hint: '先算三晚一共看到多少颗，再把总数平均分成三份。',
       explanation: `一共 ${values.join(' + ')} = ${mean * 3} 颗，平均每晚 ${mean * 3} ÷ 3 = ${mean} 颗。`
     }
   },
   r => {
-    const w = r(12, 95), n = r(1, 999), total = w * 10000 + n
+    const w = r(12, 95), n = r(1, 999), extra = r(9113, 9846)
+    const old = w * 10000 + n, total = old + extra
     return {
-      skill: '大数的组成', text: `星图收录的星星数量由 ${w} 个万和 ${n} 个一组成。星图里共有多少颗星？`,
-      unit: '颗', correct: total, distractors: [w * 1000 + n, w * 10000 + 10 * n, total + 1000],
-      values: [w, n], labels: [`${w} 个万`, `${n} 个一`],
-      hint: '从右往左每四位一级。万级写好后，个级要留足四位，不够的用 0 补。',
-      explanation: `${w} 个万是 ${w * 10000}，个级写成 ${String(n).padStart(4, '0')}，合在一起就是 ${total}。`
+      skill: '大数的组成与更新', text: `星星原来的数量由 ${w} 个万和 ${n} 个一组成。星图又收录 ${extra} 颗。现在共有几颗星？`,
+      unit: '颗', correct: total, distractors: [w * 1000 + n + extra, old, total - 10000, total + 1000],
+      values: [w, n, extra], labels: [`${w} 个万`, `${n} 个一`, `新增 ${extra} 颗`],
+      hint: '先按数位写出原来的数量。个级要写满四位，不够的用 0 补，再加上新增数量。',
+      explanation: `原有 ${w} 个万和 ${n} 个一，合起来是 ${old}。更新后是 ${old} + ${extra} = ${total} 颗。`
     }
   }
 ]
@@ -355,39 +373,55 @@ export function makeQuestion(place: Place, kind: number, seed: number): Question
 export function sprint(seed: number): Question {
   const r = seeded(seed)
   const op = r(0, 3)
-  const a = op < 2 ? r(10, 60) : r(2, 9), b = op < 2 ? r(3, 29) : r(2, 9)
-  const left = [a, a + b, a, a * b][op], correct = [a + b, a, a * b, a][op]
-  const formula = `${left} ${['+', '−', '×', '÷'][op]} ${b}`
+  const n = r(223, 796), near = r(0, 1) ? 99 : 101
+  const x = r(11, 38), y = r(2, 9), divisor = r(2, 9) * 10, quotient = r(3, 11)
+  const [a, b, correct] = [
+    [n, near, n + near],
+    [n, near, n - near],
+    [x, y * 10, x * y * 10],
+    [divisor * quotient, divisor, quotient]
+  ][op]
+  const formula = `${a} ${['+', '−', '×', '÷'][op]} ${b}`
+  const gap = [1, 1, 10, 1][op]
   return finish('power', 3, {
-    skill: '口算护盾', text: `算出 ${formula} 的结果，开启护盾！`, unit: '', correct,
-    distractors: [correct + 1, correct - 1, op < 2 ? correct + 10 : correct + 2],
-    values: [left, b], formula,
-    hint: ['把第二个数拆成整十数和个位数再相加。', '用你选的数加上减去的数，看能不能回到原数。', '想一想这两个数的乘法口诀。', '想一想，几乘除数等于被除数？'][op],
-    explanation: `${formula} = ${correct}，护盾开启！`
+    skill: '巧算护盾', text: `算出 ${formula} 的结果，开启护盾！`, unit: '', correct,
+    distractors: [correct + gap, correct - gap, correct + 2 * gap],
+    values: [a, b], formula,
+    hint: ['先加 100，多加了要减回，少加了要补上。', '先减 100，多减了要加回，少减了再减。', '先把整十数末尾的零去掉，算完后给积添一个零。', '被除数和除数同时除以 10，商不变。'][op],
+    explanation: [
+      `${n} + 100 ${near === 99 ? '−' : '+'} 1 = ${correct}`,
+      `${n} − 100 ${near === 99 ? '+' : '−'} 1 = ${correct}`,
+      `${x} × ${y} = ${x*y}，积再乘 10，得到 ${correct}`,
+      `${a/10} ÷ ${b/10} = ${correct}，商不变`
+    ][op] + '，护盾开启！'
   }, r)
 }
 
 export function feedback(q: Question, choice: string): string {
   if (choice === q.answer) return q.explanation
   const n = Number(choice)
-  const [a, b] = q.visual.values
+  const [a, b, c, d] = q.visual.values
   if (q.place === 'dock') {
-    if (q.kind === 2) return n >= b ? '余数不能装满一箱。再看看每箱能装几节。' : '去掉你算的余数后，剩下的电池能刚好装满每个箱子吗？'
-    const gap = a - n * b
+    const { total, cap } = cargo(q)
+    if (q.kind === 2) return n >= cap ? '余数不能装满一箱。再看看每箱能装几节。' : `留下 ${n} 节，船上要装 ${total - n} 节。每个箱子都能装满吗？`
+    const gap = total - n * cap
     if (q.kind === 0) return gap > 0 ? `${n} 箱装完，码头还剩 ${gap} 节没运走。` : '有箱子是空的，试试再少带一箱。'
     return gap < 0 ? `装满 ${n} 箱还差 ${-gap} 节，能发的箱数要少一点。` : `还有 ${gap} 节没装，够再装一箱吗？`
   }
-  if (q.place === 'build' && q.kind !== 1 && n === (q.kind === 0 ? a * b : (a + b) * 2)) {
-    return q.kind === 0 ? '你算出了面积，篱笆只围在四条边上。' : '你算出了周长，铺地板要看里面能放几排方格。'
+  if (q.place === 'build') {
+    if (q.kind === 0 && n === 2 * (a + b)) return '你算出了完整周长，入口不需要篱笆。'
+    if (q.kind === 1) return '右下角比左下角大，题目给的是相差的度数。'
+    if (q.kind === 2 && n === a * b / 2) return '周长的一半还包括一条宽，先把它减掉。'
   }
   if (q.place === 'station') {
-    if (q.kind === 0 && n === b - a + 40) return '钟表里 1 小时是 60 分钟，跨整点时要按 60 进位。'
-    if (q.kind === 2) return `按这个时间，快车能开 ${b * n} 千米。和实际路程比一比。`
+    if (q.kind === 0 && n === b - a) return '这是从出发到到站的总时间，停车时列车没有行驶。'
+    if (q.kind === 1 && n === a * (b + d)) return '后半程已经减速，两段要分别计算。'
+    if (q.kind === 2) return `按这个时间，加上前一段，共行 ${b * c + d * n} 千米。和全程比一比。`
   }
-  if (q.place === 'power' && q.kind === 0 && n === (a + b) * q.visual.values[2]) return '先加后乘会把灯塔原来的电量也重复计算，先看看风机送了多少电。'
+  if (q.place === 'power' && q.kind === 0 && n === (a + b) * c) return '先加后乘会把灯塔原来的电量也重复计算，先看看风机送了多少电。'
   if (q.place === 'mill' && q.kind === 1) return `每家分 ${n} 千克，${b} 家店就要 ${n * b} 千克。和总量一样吗？`
-  if (q.place === 'cake' && q.kind === 1) return `${n} 袋一共能装 ${n * b} 克饼干。再和总质量比一比。`
+  if (q.place === 'cake' && q.kind === 1) return `${n} 袋加上试吃的饼干，共 ${n * c + b} 克。再和总质量比一比。`
   if (q.place === 'star' && q.kind === 1) return `平均每晚 ${n} 颗，三晚就该有 ${3 * n} 颗。图上的总数是多少？`
-  if (q.place === 'shop' && q.kind === 1 && Math.round(n * 100) === Math.round((a - b) * 100)) return '这只扣了一个橙子的钱，别漏掉其余的橙子。'
+  if (q.place === 'shop' && q.kind === 1 && Math.round(n * 100) === Math.round((a - b) * 100)) return '这只扣了橙子的钱，还要减去西瓜的钱。'
   return q.hint
 }
