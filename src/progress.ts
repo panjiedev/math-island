@@ -1,4 +1,6 @@
 import {newOcean,restoreOcean,type Ocean} from './ocean.ts'
+import {newParty,restoreParty,type Party} from './party.ts'
+import {newDaily,restoreDaily,type Daily} from './daily.ts'
 import {newWallet,restoreWallet,earnPoints,type Wallet} from './rewards.ts'
 import {newJourney,restoreJourney,rankOf,type Journey} from './journey.ts'
 import {newExpedition,restoreExpedition,type Expedition} from './treasure.ts'
@@ -9,15 +11,17 @@ export type Attempt = {
   answer:string; text:string; unit:string; ms:number; at:number; review:boolean
 }
 export type Mistake = {place:Place;kind:number;seed:number;skill:string;text:string;answer:string;unit:string;first:string}
-export type PartialQuest={scores:boolean[];coins:number;seed:number;choices:string[];hint:boolean}
+export type PartialQuest={scores:boolean[];coins:number;seed:number;choices:string[];hint:boolean;hintLevel?:number}
 export type Save = {
+  party:Party
+  daily:Daily
   ocean:Ocean;wallet:Wallet;syllabus:2; journey:Journey; adventure:Expedition; version:1; coins:number; xp:number; badges:Place[]; records:Attempt[]; mistakes:Mistake[];
   correct:number; count:number; feed:number; owned:string[]; accessory:string; sound:boolean;
-  encounter:boolean; cleared:number; selfSolve:boolean; pending:Partial<Record<Place,PartialQuest>>
+  encounter:boolean; cleared:number; selfSolve:boolean; pending:Partial<Record<Place|'shortcut',PartialQuest>>
 }
 export const key='math-island.grade4.v1'
 export function initial():Save {
-  return {ocean:newOcean(),wallet:newWallet(),syllabus:2,journey:newJourney(),adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
+  return {daily:newDaily(),party:newParty(),ocean:newOcean(),wallet:newWallet(),syllabus:2,journey:newJourney(),adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
     owned:['basic'],accessory:'basic',sound:true,encounter:true,cleared:0,selfSolve:false,pending:{}}
 }
 export function readSave(raw:string|null):Save {
@@ -25,11 +29,12 @@ export function readSave(raw:string|null):Save {
   const data=JSON.parse(raw)
   if(data?.version!==1 || ![data.records,data.mistakes,data.badges,data.owned].every(Array.isArray)
     || !data.badges.every((id:Place)=>ids.includes(id))
-    || ![...data.mistakes,...data.records].every(r=>r&&ids.includes(r.place)&&[0,1,2].includes(r.kind))
+    || ![...data.mistakes,...data.records].every(r=>r&&ids.includes(r.place)&&
+      ([0,1,2].includes(r.kind)||(r.place==='power'&&[4,5,6].includes(r.kind))))
     || ![data.coins,data.xp,data.count,data.correct,data.feed,data.cleared].every(n=>Number.isSafeInteger(n)&&n>=0))
       throw Error('invalid save')
   const pending:Save['pending']={}
-  for(const id of ids){
+  for(const id of [...ids,'shortcut'] as const){
     const p=data.pending?.[id]
     if(p && Array.isArray(p.scores) && p.scores.length<3 && Array.isArray(p.choices)
       && p.choices.every((v:unknown)=>typeof v==='string') && Number.isSafeInteger(p.seed)
@@ -45,8 +50,8 @@ export function readSave(raw:string|null):Save {
     const points=10*n+3*Math.max(0,data.cleared-n)+10*adventure.cycle
     if(points>0)earnPoints(wallet,points,'往期通关积分补发')
   }
-  return {...initial(),...data,pending,syllabus:2,journey:restoreJourney(data.journey),adventure,
-    ocean:restoreOcean(data.ocean,data.xp),wallet}
+  return {...initial(),...data,pending,daily:restoreDaily(data.daily),syllabus:2,journey:restoreJourney(data.journey),adventure,
+    ocean:restoreOcean(data.ocean,data.xp),party:restoreParty(data.party),wallet}
 }
 export const level=(s:Save)=>rankOf(s.xp)
 export function answer(s:Save,a:Attempt) {

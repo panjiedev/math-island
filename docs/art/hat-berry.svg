@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>草莓蝴蝶结</title>
+  <defs>
+    <linearGradient id="silk" x2=".18" y2="1">
+      <stop stop-color="#fff2d9"/><stop offset=".2" stop-color="#ffa2ad"/><stop offset=".62" stop-color="#ff618d"/><stop offset="1" stop-color="#dc2566"/>
+    </linearGradient>
+    <radialGradient id="fruit" cx=".35" cy=".22" r=".78">
+      <stop stop-color="#ff9570"/><stop offset=".55" stop-color="#ff4147"/><stop offset="1" stop-color="#d81549"/>
+    </radialGradient>
+    <linearGradient id="green" x2="0" y2="1">
+      <stop stop-color="#d6ff52"/><stop offset="1" stop-color="#18bd69"/>
+    </linearGradient>
+    <g id="loop">
+      <path d="M60 26Q44 24 24 46L35 44L39 50Q44 42 60 36Z" fill="url(#silk)"/>
+      <path d="M59 24C34 4 22 0 21 19C19 26 14 39 24 42Q31 46 57 34Z" fill="url(#silk)"/>
+      <path d="M55 28Q31 20 29 31Q30 39 57 33" fill="#bf2761" stroke="#9c224c" stroke-width="2"/>
+      <path d="M26 20Q27 9 36 14" stroke-width="4" stroke="#fff9e7" fill="none"/>
+      <circle cx="40" cy="16.5" r="1.8" fill="#fffcdf" stroke="none"/>
+    </g>
+  </defs>
+  <g transform="rotate(5 64 27)" stroke="#662838" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#loop"/>
+    <use href="#loop" transform="translate(128 0) scale(-1 1)"/>
+    <path d="M64 21C47 12 39 28 54 43Q65 54 74 43C89 28 81 12 64 21Z" fill="url(#fruit)"/>
+    <path d="M63 16Q49 9 44 20Q49 18 55 22Q53 25 54 28Q59 28 65 22Q70 28 76 27L74 22Q79 20 84 20Q80 11 68 15" fill="url(#green)" stroke="#3b4332" stroke-width="2.6"/>
+    <path d="M56 32L57 34M65 30V32M73 32L72 34M64 39V41" fill="none" stroke="#ffdf78" stroke-width="3.4"/>
+    <path d="M49 27V29" stroke-width="3" stroke="#fff9e8"/>
+  </g>
+</svg>

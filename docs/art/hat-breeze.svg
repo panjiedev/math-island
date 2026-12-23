@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>飞行风镜</title>
+  <defs>
+    <linearGradient id="brass" x2=".25" y2="1">
+      <stop stop-color="#fff9ae"/><stop offset=".46" stop-color="#ffc140"/><stop offset="1" stop-color="#ee7326"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".35" y2="1">
+      <stop stop-color="#23448e"/><stop offset=".45" stop-color="#0daae4"/><stop offset="1" stop-color="#60ffdf"/>
+    </linearGradient>
+    <g id="lens">
+      <rect x="-17.5" y="-15.5" width="35" height="32" rx="13" fill="url(#brass)"/>
+      <path d="M-13-7Q-11-12-5-12H4" fill="none" stroke="#fffde3" stroke-width="2.7"/>
+      <rect x="-12" y="-10.5" width="24" height="21" rx="8.5" fill="url(#glass)" stroke="#533a43" stroke-width="2.4"/>
+      <path d="M-10-1Q-10-8-4-8H4L-8 6Q-10 5-10-1ZM8-6L10-3L1 8H-4Z" fill="#e4ffff" opacity=".53" stroke="none"/>
+      <path d="M-7-3Q-6-6-3-6" stroke="white" fill="none" stroke-width="3.8"/>
+      <circle cx="6.5" cy="4" r="1.8" fill="#fff" stroke="none"/>
+    </g>
+    <g id="wing">
+      <path d="M2-4Q-7-4-17-13Q-19-5-12 0Q-17 0-13 5Q-9 10 2 7" fill="#fffbdc"/>
+      <path d="M-12 0L-6 2" stroke="#d68858" stroke-width="2"/>
+      <rect x="-4" y="-7" width="9" height="16" rx="3" fill="url(#brass)" stroke-width="2.6"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -2) rotate(-4 65 36)" stroke="#51303c" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31 39Q66 25 101 39L99 47Q67 41 32 48Z" fill="#9f4c37"/>
+    <path d="M54 33Q65 25 77 33L75 42Q65 36 56 42Z" fill="url(#brass)"/>
+    <use href="#wing" transform="translate(26 37)"/>
+    <use href="#wing" transform="translate(103 37) scale(-1 1)"/>
+    <use href="#lens" transform="translate(44 36) rotate(4)"/>
+    <use href="#lens" transform="translate(85 36) rotate(-4)"/>
+  </g>
+</svg>

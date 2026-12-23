@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ids, makeQuestion, sprint, feedback } from '../src/math.ts'
+import { ids, makeQuestion, sprint, feedback, shortcutStart } from '../src/math.ts'
+import { guidance } from '../src/guidance.ts'
+import { variant } from '../src/progress.ts'
 
 // Reconstruct the expected results from the quantities shown to the child.
 const checkers = {
@@ -65,6 +67,76 @@ test('each place has three replayable activities with valid, varied answers', ()
     }
   }
   assert.equal(skills.size, 24)
+})
+
+test('lighthouse shortcuts agree with the displayed problem, working steps and targeted feedback', () => {
+  assert.equal(shortcutStart, 4)
+  assert.throws(() => makeQuestion('power', 3, 0), RangeError) // reserved for sprint
+  assert.throws(() => makeQuestion('power', 7, 0), RangeError)
+  const offsets = new Set()
+  for (const kind of [4,5,6]) {
+    const formulas = new Set(), answers = new Set(), slots = new Set()
+    for (let seed = 0; seed < 500; seed++) {
+      const q = makeQuestion('power', kind, seed)
+      assert.deepEqual(q, makeQuestion('power', kind, seed))
+      assert.equal(q.kind, kind)
+      assert.equal(q.visual.type, 'power')
+      const { values, formula } = q.visual
+      const [a,b,c] = values
+      assert.equal(values.length, kind === 6 ? 2 : 3)
+      assert.equal(formula, values.join(kind === 4 ? ' + ' : kind === 5 ? ' − ' : ' × '))
+      assert.ok(q.text.includes(formula))
+      checkQuestion(q, kind === 4 ? a+b+c : kind === 5 ? a-b-c : a*b)
+      assert.ok(q.explanation.includes(`= ${q.answer} ${q.unit}`))
+      const steps = guidance(q)
+      assert.deepEqual(steps, q.guide)
+      assert.equal(steps.length, 3)
+      assert.equal(new Set(steps).size, 3)
+      const [look, method, work] = steps
+      assert.equal(look, q.hint)
+      assert.match(look, /？/)
+      let mistake
+      if (kind === 4) {
+        assert.equal((a+c)%100, 0)
+        assert.match(method, /交换律.*结合律/)
+        assert.ok(work.includes(`${a} + ${c} = ${a+c}`) && work.includes(String(b)))
+        mistake = a+c
+        assert.match(feedback(q, String(mistake)), /中间/)
+      } else if (kind === 5) {
+        assert.ok(a > b+c && (b+c)%100 === 0)
+        assert.match(method, /减去.*和/)
+        assert.ok(work.includes(`${b} + ${c} = ${b+c}`) && work.includes(String(a)))
+        mistake = a-b+c
+        assert.match(feedback(q, String(mistake)), /第二笔.*减/)
+      } else {
+        const diff = Math.abs(b-100), op = b > 100 ? '+' : '−'
+        offsets.add(b-100)
+        assert.match(method, /分配律/)
+        assert.ok(method.includes(`100 ${op} ${diff}`))
+        assert.ok(work.includes(`${a*100} ${op} ${a*diff}`))
+        mistake = 2*a*100 - a*b
+        assert.match(feedback(q, String(mistake)), b > 100 ? /大.*大/ : /小.*小/)
+      }
+      assert.ok(q.choices.includes(String(mistake)))
+      formulas.add(formula)
+      answers.add(q.answer)
+      slots.add(q.choices.indexOf(q.answer))
+    }
+    assert.ok(formulas.size > 100 && answers.size > 100)
+    assert.equal(slots.size, 4)
+  }
+  assert.deepEqual(offsets, new Set([-3,-2,-1,1,2,3]))
+})
+
+test('lighthouse reviews replace the numbers and answer while keeping the shortcut', () => {
+  for (const kind of [4,5,6]) for (let seed = 0; seed < 50; seed++) {
+    const original = makeQuestion('power', kind, seed)
+    const { q, seed: next } = variant(original, seed)
+    assert.notEqual(q.text, original.text)
+    assert.notEqual(q.answer, original.answer)
+    assert.equal(q.skill, original.skill)
+    assert.deepEqual(q, makeQuestion('power', kind, next))
+  }
 })
 
 test('packing problems always leave a remainder and report the unused capacity correctly', () => {

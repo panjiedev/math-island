@@ -43,6 +43,7 @@ onMounted(async()=>{
     chase:()=>!exp.value.hunting&&props.save.encounter&&props.save.badges.length>0,
     costume:()=>['basic','water','violet','sun','rainbow','wings','comet','crown'].indexOf(props.save.accessory),
     petLevel:()=>Math.min(4,Math.floor(props.save.feed/2)),
+    petHat:()=>props.save.party.hat,
     focus,onReady(){ready.value=true;emit('ready')},
     moving(id){target.value=id;emit('move',id)},arrive(id){emit('enter',id)},
     onShade(){emit('danger')},caught(){emit('caught')}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick} from 'vue'
-import {type Question, type Place, makeQuestion, feedback, sprint} from './math'
+import {type Question, type Place, makeQuestion, feedback, sprint, shortcutStart} from './math'
 import {locations,order} from './places'
 import {initial, level, key, readSave, answer, award, variant, type Mistake, type Save} from './progress'
 import MapView from './MapView.vue'
@@ -26,8 +26,19 @@ import RewardArt from './RewardArt.vue'
 import {earnPoints} from './rewards'
 import {islands,shores} from './ocean'
 import './ocean.css'
+import CloudParty from './CloudParty.vue'
+import PartyBadge from './PartyBadge.vue'
+import Sprout from './Sprout.vue'
+import {courses, courseNames} from './cloudCourse'
+import {hats, type Hat} from './party'
+import './party.css'
+import StepGuide from './StepGuide.vue'
+import ReviewRush from './ReviewRush.vue'
+import {recordDaily,refreshDay,unclaimed,claimDaily,type DailyTask} from './daily'
+import DailyBoard from './DailyBoard.vue'
+import DayIcon from './DayIcon.vue'
 
-type Panel='map'|'quiz'|'quests'|'help'|'reviews'|'log'|'pet'|'result'|'atlas'|'mirror'|'ship'|'found'|'chest'|'book'|'balloon'|'event'|'prize'
+type Panel='map'|'quiz'|'quests'|'help'|'reviews'|'log'|'pet'|'result'|'atlas'|'mirror'|'ship'|'found'|'chest'|'book'|'balloon'|'event'|'prize'|'party'|'rush'|'daily'
 type Mode='quest'|'review'|'sprint'
 const warning=ref('')
 let lastSave:string|null=null
@@ -114,6 +125,8 @@ function stopHunt(){
   exp.value.hunting=false;map.value?.home()
 }
 function board(){map.value?.home();open('atlas')}
+function party(){map.value?.home();tone('move');open('party')}
+const headwear:Hat[]=['none',...courses]
 const quest=computed(()=>locations[active.value])
 const done=computed(()=>s.badges.length)
 const petLv=computed(()=>1+Math.floor(s.feed/2))
@@ -134,6 +147,24 @@ type Payout={name:string;icon:Skin|EventId|'scroll'|'balloon';coins:number;xp:nu
 const payout=ref<Payout>()
 const upgrade=ref('')
 const available=computed(()=>missions.filter(m=>statusOf(s,m)==='ready').length)
+const dailyReady=computed(()=>unclaimed(s.daily).length)
+function showDaily(){
+  refreshDay(s)
+  map.value?.home()
+  upgrade.value=''
+  open('daily')
+}
+function takeDaily(tier:number){
+  if(!claimDaily(s,tier))return
+  persist()
+  tone('win')
+}
+function doDaily(task:DailyTask|'review'){
+  if(task==='sky')party()
+  else if(task==='review')open('reviews')
+  else if(task==='focus')enter('power',true)
+  else open('quests')
+}
 const event=computed(()=>s.journey.active)
 watch(()=>level(s),lv=>{
   const fresh=missions.find(m=>m.level===lv)
@@ -177,6 +208,7 @@ function land(){
 // 只在玩家看得到的地图上计时。事件会留在原地，直至完成或主动跳过。
 let remaining=5+Math.floor(Math.random()*5)
 function tickEvent(){
+  refreshDay(s)
   if(document.hidden||world.value||!ready.value||panel.value!=='map'||moving.value||s.adventure.hunting||
      !s.journey.enabled||s.journey.active||notice.value)return
   if(--remaining<=0)drawEvent(s.journey)
@@ -213,6 +245,7 @@ function open(page:Panel){
   })
 }
 function close(){
+  if(panel.value==='rush'){open('reviews');return}
   if(panel.value==='balloon'){showBook();return}
   if(['prize','result','found','chest'].includes(panel.value))upgrade.value=''
   if(['mirror','ship','chest','found'].includes(panel.value))map.value?.home()
@@ -237,7 +270,11 @@ function wear(item:typeof gear.value[number]){
   s.accessory=item.id;tone('get')
 }
 const prompt=ref<Question>(makeQuestion('shop',0,1))
-const choices=ref<string[]>([]),hint=ref(false),step=ref(0),reward=ref(0)
+const guide=ref<InstanceType<typeof StepGuide>>()
+const choices=ref<string[]>([]),hintLevel=ref(0),step=ref(0),reward=ref(0)
+const hint=computed(()=>hintLevel.value>0)
+const shortMode=ref(false)
+const questKey=computed(()=>shortMode.value?'shortcut':active.value)
 const picked=computed(()=>choices.value.at(-1)??null)
 const correct=computed(()=>picked.value===prompt.value.answer)
 const seed=ref(0)
@@ -263,24 +300,28 @@ function submitManual(){
 }
 function switchManual(){
   s.selfSolve=!s.selfSolve; manual.value='';boxes.value=0
-  if(!s.selfSolve&&!correct.value){hint.value=true;remember()}
+  if(!s.selfSolve&&!correct.value){hintLevel.value=Math.max(1,hintLevel.value);remember()}
 }
 function remember(){
   if(mode.value!=='quest')return
-  pending[active.value]={scores:[...scores.value],coins:total.value,seed:seed.value,choices:[...choices.value],hint:hint.value}
+  pending[questKey.value]={scores:[...scores.value],coins:total.value,seed:seed.value,choices:[...choices.value],hint:hint.value,hintLevel:hintLevel.value}
 }
 function ask(q:Question,n:number){
-  seed.value=n;prompt.value=q;choices.value=[];hint.value=false;reward.value=0
+  seed.value=n;prompt.value=q;choices.value=[];hintLevel.value=0;reward.value=0
   manual.value='';boxes.value=0
   startTime=performance.now();open('quiz')
 }
-function enter(id:Place){
+function enter(id:Place,shortcut=id==='power'&&(!pending.power||!!pending.shortcut)){
   mode.value='quest';active.value=id
-  const p=pending[id]
+  shortMode.value=id==='power'&&shortcut
+  const p=pending[questKey.value]
   total.value=p?.coins??0;scores.value=p?.scores.slice()??[];step.value=scores.value.length
   const n=p?.seed??randomSeed()
-  ask(makeQuestion(id,step.value,n),n)
-  if(p){choices.value=p.choices.slice();hint.value=p.hint}
+  ask(makeQuestion(id,step.value+(shortMode.value?shortcutStart:0),n),n)
+  if(p){
+    choices.value=p.choices.slice()
+    if(p.hint)hintLevel.value=p.hintLevel===2||p.hintLevel===3?p.hintLevel:1
+  }
   remember()
 }
 function retry(m:Mistake){
@@ -292,7 +333,7 @@ function attack(){
   const n=randomSeed()
   mode.value='sprint';tone('danger');ask(sprint(n),n)
 }
-function showHint(){hint.value=true;remember();tone('hint')}
+function showHint(){hintLevel.value=Math.min(3,hintLevel.value+1);remember();tone('hint')}
 function select(value:string){
   if(correct.value||panel.value!=='quiz')return
   if(choices.value.includes(value)&&!useManual.value)return
@@ -305,16 +346,17 @@ function select(value:string){
   }else{
     reward.value=answer(s,{place:q.place,kind:q.kind,skill:q.skill,seed:seed.value,first,ok,hint:hint.value,
       tries:choices.value.length,answer:value,text:q.text,unit:q.unit,ms:Math.round(performance.now()-startTime),at:Date.now(),review:mode.value==='review'})
+    recordDaily(s,mode.value==='review'?'review':shortMode.value?'shortcut':'quest',ok&&!hint.value)
   }
   if(mode.value==='quest'){
     scores.value.push(ok&&!hint.value)
     total.value+=reward.value
     if(step.value===2){
       justWon.value=award(s,active.value);total.value+=justWon.value?25:10
-      delete pending[active.value]
+      delete pending[questKey.value]
       tone('win')
     } else {
-      pending[active.value]={scores:[...scores.value],coins:total.value,seed:randomSeed(),choices:[],hint:false}
+      pending[questKey.value]={scores:[...scores.value],coins:total.value,seed:randomSeed(),choices:[],hint:false}
       tone('correct')
     }
   }else tone('correct')
@@ -324,10 +366,11 @@ function advance(){
   if(!correct.value)return
   if(mode.value==='review'){open('reviews');return}
   if(mode.value==='sprint'){close();toast('护盾已开启，影怪逃走啦！');return}
-  if(step.value<2)enter(active.value)
+  if(step.value<2)enter(active.value,shortMode.value)
   else {open('result');tone('win')}
 }
 const title=computed(()=>({
+  party:'云朵派对',rush:'错题冲浪赛',daily:'每日任务',
   book:'成长任务',event:event.value?'奇遇 · '+eventInfo[event.value.id].name:'海岛奇遇',
   balloon:'热气球救援 · '+currentMission.value.name,prize:'冒险成功！',
   atlas:'海岛寻宝',mirror:'镜光迷阵',ship:'潮汐航线',found:'找到钥匙啦！',chest:'宝箱开启！',
@@ -367,6 +410,9 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
  <button data-journey class="journey-link" @click="showBook">
    <QuestArt type="scroll"/>成长任务<b v-if="available||upgrade">{{available||'!'}}</b>
  </button>
+ <button data-daily class="journey-link daily-link" @click="showDaily">
+   <DayIcon class="quest-art"/>每日任务<b v-if="dailyReady">{{dailyReady}}</b>
+ </button>
  <nav class="top-right">
    <button class="purse" aria-label="金币与装扮" @click="open('pet')"><Icon name="coin"/>{{s.coins}}<i>+</i></button>
    <button class="round" :aria-label="s.sound?'关闭音效':'打开音效'" @click="toggleSound"><Icon :name="s.sound?'on':'off'"/></button>
@@ -381,23 +427,27 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
    <b>{{exp.keys.length}} / 3</b><Icon name="arrow"/>
  </button>
  <button class="ocean-link" data-ocean @click="voyage('chart')"><SailIcon/>群岛远航</button>
+ <button class="party-link" data-party @click="party"><PartyBadge/>云朵派对</button>
  <nav class="tools">
   <button data-shop-open @click="voyage('shop')"><span><RewardArt type="gift"/></span>兑换<i v-if="s.wallet.balance">{{s.wallet.balance}}</i></button>
   <button data-reviews @click="open('reviews')"><span><Icon name="book"/><i v-if="s.mistakes.length">{{s.mistakes.length}}</i></span>错题本</button>
-  <button @click="open('pet')"><span><img src="/art/pet.svg" alt=""></span>伙伴</button>
+  <button data-buddy @click="open('pet')"><span><Sprout :hat="s.party.hat" aria-hidden="true"/></span>伙伴</button>
   <button @click="open('log')"><span><Icon name="log"/></span>报告</button>
  </nav>
  </template>
  </div>
  <World v-if="world" :start="world" :save="s" :warning="warning" @home="returnToTown" @ping="tone('move')" @win="tone('win')"/>
  <div v-if="warning" class="warn">{{warning}}</div>
- <dialog ref="modal" aria-labelledby="panel-title" @cancel.prevent="close" tabindex="-1" :class="{testing:panel==='quiz',celebrate:panel==='result'}">
+ <dialog ref="modal" aria-labelledby="panel-title" @cancel.prevent="close" tabindex="-1" :class="{testing:panel==='quiz',celebrate:panel==='result',sky:panel==='party',surf:panel==='rush',day:panel==='daily'}">
   <template v-if="panel!=='map'">
-   <div class="panel-title">
+   <div :class="panel==='party'?'sky-close':'panel-title'">
     <h2 id="panel-title">{{title}}</h2>
     <button class="x" data-close @click="close" aria-label="关闭"><Icon name="close"/></button>
    </div>
-   <JourneyBook v-if="panel==='book'" :save="s" :rank="rank" @choose="chooseMission" @event="joinEvent" @chart="voyage('chart')"/>
+   <CloudParty v-if="panel==='party'" :save="s" @leave="close" @tone="tone" @wardrobe="open('pet')" @jump="recordDaily(s,'sky',$event)"/>
+   <ReviewRush v-else-if="panel==='rush'" :save="s" @back="open('reviews')" @tone="tone" @practice="retry" @solved="recordDaily(s,'rush',$event)"/>
+   <DailyBoard v-else-if="panel==='daily'" :daily="s.daily" :mistakes="s.mistakes.length" :upgrade="upgrade" @go="doDaily" @claim="takeDaily"/>
+   <JourneyBook v-else-if="panel==='book'" :save="s" :rank="rank" @choose="chooseMission" @event="joinEvent" @chart="voyage('chart')"/>
    <section v-else-if="panel==='balloon'&&currentMission.tier" class="mini">
     <BalloonPuzzle :tier="currentMission.tier" :seed="flightSeed" @ping="tone('move')" @solved="land"/>
    </section>
@@ -446,8 +496,12 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
       </div>
    </section>
    <section v-else-if="panel==='quiz'" class="quiz" :data-question="seed" :data-kind="prompt.kind" :data-location="prompt.place">
+    <div v-if="mode==='quest'&&active==='power'&&!correct" class="tower-switch" aria-label="选择灯塔题组">
+      <button data-tower="shortcut" :aria-pressed="shortMode" @click="!shortMode&&enter('power',true)">简便运算</button>
+      <button data-tower="power" :aria-pressed="!shortMode" @click="shortMode&&enter('power',false)">电站应用题</button>
+    </div>
     <div class="task-head"><b>{{prompt.skill}}</b><span v-if="mode==='quest'">{{step+1}} / 3</span><span v-if="mode==='sprint'">口算挑战</span><button v-else-if="!correct" class="change" @click="switchManual">{{useManual?'看选项':prompt.place==='dock'?'动手装箱':'自己填答'}} ⇄</button></div>
-    <div class="diagram"><MathArt :can-pack="atShip&&!correct" @pack="n=>{if(atShip&&!correct) boxes=n}" :q="prompt" :choice="preview" :preview="atShip&&!picked||atShip&&preview!==picked" /></div>
+    <div class="diagram"><MathArt :can-pack="atShip&&!correct" @pack="n=>{if(atShip&&!correct) boxes=n}" :q="prompt" :choice="preview" :hint-level="guide?.current??hintLevel" :preview="atShip&&!picked||atShip&&preview!==picked" /></div>
     <div class="question"><h3>{{prompt.text}}</h3></div>
     <form v-if="useManual" class="manual" @submit.prevent="submitManual">
       <div v-if="atShip" class="stepper">
@@ -464,16 +518,16 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
       <small>{{choices.includes(item)?(item===prompt.answer?'✓':'×'):['A','B','C','D'][i]}}</small><b>{{item}}</b><span>{{prompt.unit}}</span>
      </button>
     </div>
-    <div aria-live="polite" class="respond" :class="{ok:correct,miss:picked&&!correct}">
+    <div aria-live="polite" class="respond" :class="{ok:correct,miss:picked&&!correct,guided:hint&&!correct}">
       <template v-if="correct">
        <div><b>答对啦！ +{{reward}} 金币</b>　{{prompt.explanation}}
        <strong v-if="mode==='review'">{{hint||choices.length>1?' 已保留，稍后再试。':' 已从错题本移出！'}}</strong></div>
        <button class="primary" data-next @click="advance">{{mode!=='quest'?'完成':step<2?'下一题':'领取星徽'}} <Icon name="arrow"/></button>
       </template>
-      <template v-else-if="picked"><div><b>再试试</b>　{{feedback(prompt,picked)}}</div></template>
-      <template v-else-if="hint"><div><b>想一想</b>　{{prompt.hint}}</div></template>
-      <template v-else><div class="quiet">{{mode==='sprint'?'不要急，算对就能赶走影怪。':atShip?'点船上的数字选数量，也可以按加减键。':mode==='review'?'换了新数字，再独立试一次吧。':quest.intro}}</div>
-       <button class="help-btn" @click="showHint"><Icon name="bolt"/>看提示</button>
+      <template v-else>
+       <div v-if="picked&&(!hint||feedback(prompt,picked)!==prompt.hint)" class="retry-message"><b>再试试</b>　{{feedback(prompt,picked)}}</div>
+       <div v-else-if="!hint" class="quiet">{{mode==='sprint'?'不要急，算对就能赶走影怪。':atShip?'点船上的数字选数量，也可以按加减键。':mode==='review'?'换了新数字，再独立试一次吧。':quest.intro}}</div>
+       <StepGuide ref="guide" :q="prompt" :level="hintLevel" @next="showHint"/>
       </template>
     </div>
    </section>
@@ -482,7 +536,7 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
      <div class="grid">
       <button class="spot" :class="{collected:s.badges.includes(id)}" v-for="id in order" :key="id" :data-go="id" @click="go(id)" :disabled="!ready">
        <i :style="{backgroundPosition:(locations[id].label[0]/1672*100)+'% '+((locations[id].label[1]-110)/941*100)+'%'}"></i>
-       <span>{{locations[id].name}}<small>{{locations[id].subject}}</small><small v-if="pending[id]">继续 · {{pending[id]!.scores.length}} / 3</small></span>
+       <span>{{locations[id].name}}<small>{{locations[id].subject}}</small><small v-if="id==='power'&&pending.shortcut">巧算 · {{pending.shortcut.scores.length}} / 3</small><small v-if="pending[id]">{{id==='power'?'应用题':'继续'}} · {{pending[id]!.scores.length}} / 3</small></span>
        <Icon :name="s.badges.includes(id)?'star':'arrow'"/>
       </button>
      </div>
@@ -496,6 +550,7 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
      <button class="credit-link" data-points @click="voyage('shop')"><RewardArt type="medal"/>+{{justWon?10:3}} 通关积分 · 去兑换 ›</button>
      <div class="constellation"><Icon v-for="i in 8" :key="i" name="star" :class="{empty:i>done}"/></div>
      <p v-if="s.mistakes.length" class="quiet">有 {{s.mistakes.length}} 个知识点可以在错题本中换数复练。</p>
+     <button v-if="dailyReady" class="mission-invite" data-day-prize @click="showDaily"><DayIcon class="quest-art"/>每日任务 · 可开 {{dailyReady}} 个宝箱<Icon name="arrow"/></button>
      <button v-if="available||upgrade" class="mission-invite" data-book @click="showBook">
        <QuestArt type="scroll"/>{{upgrade||'完成成长任务，去领奖'}}<Icon name="arrow"/>
      </button>
@@ -505,8 +560,12 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
      <button v-else class="primary" @click="map?.home();open('log')">查看报告</button></div>
    </section>
    <section v-else-if="panel==='reviews'">
+    <button v-if="s.mistakes.length" class="rush-entry" data-rush @click="open('rush')">
+     <Sprout :hat="s.party.hat" aria-hidden="true"/><span>错题冲浪赛<small>从错题里换数出题，限时冲过 3 道浪！</small></span><Icon name="arrow"/>
+    </button>
     <p class="summary">答错或看过提示的知识点会留在这里。换一组数字，独立一次答对就能移出。</p>
     <div class="empty-state" v-if="!s.mistakes.length"><img src="/art/pet.svg" alt=""><h3>没有待复练的题啦！</h3>
+    <p class="quiet">有需要复练的题时，就能来这里参加限时的「错题冲浪赛」。</p>
     <button class="primary" @click="open('quests')">去接委托</button></div>
     <div v-for="m in s.mistakes" :key="m.place+m.kind" class="entry">
      <b>{{locations[m.place].name}} · {{m.skill}}</b>
@@ -521,8 +580,17 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
      <button v-if="s.mistakes.length" class="primary full" @click="open('reviews')">复练 {{s.mistakes.length}} 个知识点</button>
    </section>
    <section v-else-if="panel==='pet'">
-    <div class="petbox"><img src="/art/pet.svg" alt="芽芽" :style="{transform:'scale('+(1+s.feed*.03)+')'}"><div><b>芽芽 · Lv.{{petLv}}</b>
+    <div class="petbox"><Sprout :hat="s.party.hat" :style="{transform:'scale('+(1+s.feed*.03)+')'}"/><div><b>芽芽 · Lv.{{petLv}}</b>
      <p>{{s.feed===8?'芽芽已经长大啦！':'每喂两次，芽芽长大一级。'}}</p><button class="soft" @click="feed" :disabled="s.coins<15||s.feed>=8">{{s.feed===8?'已满级':'喂食 · 15 金币'}}</button></div></div>
+    <div class="split"><h3>芽芽头饰</h3><button class="hat-link" @click="party">去云朵派对赢头饰<Icon name="arrow"/></button></div>
+    <div class="hats">
+      <button v-for="hat in headwear" :key="hat" :data-hat="hat" :aria-pressed="s.party.hat===hat"
+        :disabled="hat!=='none'&&s.party.best[hat]===undefined" :class="{wearing:s.party.hat===hat}"
+        @click="s.party.hat=hat;tone('get')">
+        <Sprout :hat="hat" aria-hidden="true"/><b>{{hats[hat]}}</b>
+        <small>{{s.party.hat===hat?'佩戴中':hat==='none'?'摘下':s.party.best[hat]!==undefined?'戴上':courseNames[hat]}}</small>
+      </button>
+    </div>
     <div class="split"><h3>探险装扮</h3><strong><Icon name="coin"/> {{s.coins}}</strong></div>
     <div class="grid gear">
      <button v-for="item in gear" :key="item.id" :disabled="s.accessory===item.id||(!s.owned.includes(item.id)&&s.coins<item.price)" @click="wear(item)" :class="{wearing:s.accessory===item.id}">
@@ -534,9 +602,14 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
    <section v-else-if="panel==='help'" class="guide">
     <div class="split"><img src="/art/hero.svg" alt=""><div><h3>欢迎来到数学冒险岛</h3><p>小探险家，和芽芽一起收集 8 枚星徽，为海船点亮灯塔吧！</p></div></div>
     <p><b>探索</b>　点击建筑或左下角的海岛委托，角色会沿路前往。竖屏左右滑动查看小岛。键盘可用方向键或 WASD 移动，按住 Shift 加速。</p>
+    <p><b>云朵派对</b>　点数字云起跳，飞起来后点星星或左右滑动接星。键盘可按 1、2、3 选道。开启「星星等我」就能慢慢接。每条主题赛道跳完 5 次，首次通关就送芽芽一件头饰。还可以造一条赛道给家人玩！</p>
     <p><b>远航</b>　2 级解锁珊瑚岛，5 级解锁极光岛，8 级解锁熔岩岛。按左右方向键或点击地标探索，完成两处任务后按上键或点 BOSS 发起挑战。</p>
     <p><b>积分</b>　完成主岛委托、寻宝开箱、打败 BOSS 都能赚积分。「兑换」中的实物由家长准备并线下发放，请在同一设备和浏览器中申请及确认。</p>
     <p><b>成长</b>　每 100 经验升一级。点「成长任务」看目标、领奖。升到 2、4、6 级可以参加热气球救援，赢得新装扮。</p>
+    <p><b>每日任务</b>　每天完成 1、2、3 项任务，各能开一个宝箱。四项任选三项就能拿齐奖励。当天记得点宝箱领取，第二天零点重置。</p>
+    <p><b>简便运算塔</b>　去岛北的灯塔练加法凑整、连减、乘法拆整。切换到「电站应用题」练原来的三道题。两组题分别存进度，共用一枚星徽。</p>
+    <p><b>分步提示</b>　先看芽芽的问题，再点「下一步」学方法，最后跟着算到中间一步。点亮的步骤可以回看。</p>
+    <p><b>错题冲浪赛</b>　在错题本里选每题 60 秒或 120 秒，挑战三道换数题。赛后再做换数复练，独立首答正确就能从错题本移出。</p>
     <p><b>寻宝</b>　点地图上发光的星石、漂流瓶或镜子，走近就能开始。找到三把钥匙，打开海岛宝箱。航线和镜阵每过一关都会保存。寻宝不影响练习正确率。</p>
     <p><b>答题</b>　每处 3 道题，可选择答案或切换到自己填答。选择模式支持数字键 1–4，按回车继续。独立首答正确得 10 金币，看提示、从填答改看选项或重试后答对得 5 金币并加入错题本。</p>
     <p><b>进度</b>　完成一处后获得星徽，每道题的记录和未完成的委托保存在当前浏览器，刷新后点击相应建筑可以继续。</p>
@@ -550,3 +623,41 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
  </dialog>
 </main>
 </template>
+<style>
+dialog.surf{width:min(680px,100% - 20px)}
+.journey-link.daily-link{top:calc(var(--top) + 153px);background:linear-gradient(#fff8da,#ffcc85);color:#613811}
+@media(max-width:990px),(max-height:580px){
+  .journey-link.daily-link{top:calc(var(--top) + 134px)}
+}
+@media(max-width:620px) and (orientation:portrait){
+  .journey-link.daily-link{top:calc(var(--top) + 125px)}
+}
+@media(max-width:375px){
+  .journey-link.daily-link{top:calc(var(--top) + 107px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .journey-link.daily-link{top:calc(var(--top) + 99px)}
+}
+.rush-entry{display:flex;width:100%;align-items:center;gap:12px;text-align:left;border-radius:16px;border:2px solid #175070;background:linear-gradient(110deg,#b3faff,#ecffef);box-shadow:0 3px #175070;color:#134863;font-size:19px;padding:8px 10px;margin-bottom:18px}
+.rush-entry .sprout{width:55px;rotate:-9deg}
+.rush-entry small{display:block;font-size:14px;margin-top:4px;font-weight:600}
+.rush-entry .icon{margin-left:auto}
+.tower-switch{grid-column:1/-1;display:flex;gap:5px;background:#e4efe7;padding:4px;border-radius:15px}
+.tower-switch button{width:50%;color:#235369;border-radius:12px;font-size:15px;min-height:36px}
+.tower-switch button[aria-pressed=true]{background:#0b847a;box-shadow:0 2px #075a56;color:white}
+.quiz .respond.guided{display:block;padding:0;background:none}
+.guided .retry-message{background:#ffebd6;padding:7px 11px;margin-bottom:7px;border-radius:12px}
+@media(max-height:520px) and (orientation:landscape){
+  dialog.day{width:min(825px,96%)}
+  .quiz .tower-switch{grid-row:4}
+  .tower-switch button{min-height:28px;font-size:13px}
+}
+@media(max-height:685px) and (orientation:portrait){
+  dialog.testing .quiz{padding:9px 10px 13px;gap:7px}
+  .quiz .diagram{height:clamp(78px,14dvh,102px)}
+  .quiz .options button{min-height:45px}
+  .quiz .question h3{font-size:16px}
+  .quiz .tower-switch button{min-height:28px;font-size:13px}
+  .quiz .respond{min-height:48px}
+}
+</style>

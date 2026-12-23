@@ -76,7 +76,7 @@ async function run(width, height, touch = false) {
     await panel.waitFor()
     const { question, kind } = await panel.evaluate(el => ({ ...el.dataset }))
     assert.match(question, /^\d+$/)
-    assert.match(kind, /^[012]$/)
+    assert.match(kind, place === 'power' ? /^[456]$/ : /^[012]$/)
     seen.add(Number(kind))
     const q = makeQuestion(place, Number(kind), Number(question))
     checkpoint = `${place}/${kind} seed=${question}`

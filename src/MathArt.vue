@@ -2,7 +2,7 @@
 import { computed, useId } from 'vue'
 import { cargo, type Question } from './math'
 
-const props = defineProps<{ q: Question; choice: string | null; preview?: boolean; canPack?: boolean }>()
+const props = defineProps<{ q: Question; choice: string | null; preview?: boolean; canPack?: boolean; hintLevel?:number }>()
 const emit = defineEmits<{pack:[n:number]}>()
 const uid = 'diagram-' + useId().replace(/[^a-z0-9-]/gi, '')
 const refId = (name: string) => '#' + uid + name
@@ -58,8 +58,16 @@ const crates = computed(() => {
 })
 const chartY = (value: number) => 116 - value * .256
 const digits = computed(() => (props.choice ?? '').padStart(6, props.choice ? '0' : '·'))
-const ariaLabels = computed(() => visual.value.type === 'star' && kind.value !== 2
-  ? labels.value.map((day, i) => day + v.value[i] + '颗') : labels.value)
+const rewrite = computed(() => {
+  if (visual.value.type!=='power' || !props.q.guide) return ''
+  if (right.value || props.hintLevel===3) return labels.value[1]
+  return props.hintLevel===2 ? labels.value[0] : ''
+})
+const ariaLabels = computed(() => {
+  if (visual.value.type==='power') return [rewrite.value]
+  return visual.value.type === 'star' && kind.value !== 2
+    ? labels.value.map((day, i) => day + v.value[i] + '颗') : labels.value
+})
 const fruit = computed(() => kind.value === 0 ? ['苹果','梨'] : kind.value === 1 ? ['付款','橙子','西瓜'] : ['甲店','乙店','丙店'])
 const pricePair = computed(() => v.value.map((p,i) => picked.value && v.value.some((n,j) =>
   j!==i && Math.round(100*(n+p)) === Math.round(100*amount.value))))
@@ -209,7 +217,8 @@ const interactive = computed(() => {
         <rect x="-93" y="-43" width="186" height="71" rx="14" fill="#f6b55b" stroke="#94552e" stroke-width="2"/>
         <rect x="-86" y="-36" width="172" height="57" rx="10" fill="#fff8d8"/>
         <circle v-for="x in [-63,63]" :key="x" :cx="x" cy="-38" r="2.8" fill="#875631"/>
-        <text y="1" :style="{fontSize:formulaSize+'px'}">{{ visual.formula }}</text>
+        <text :y="rewrite?-13:1" :style="{fontSize:(rewrite?16:formulaSize)+'px'}">{{ visual.formula }}</text>
+        <text v-if="rewrite" data-rewrite y="11" fill="#007266" style="font-size:15px">= {{rewrite}}</text>
         <rect x="-55" y="35" width="110" height="28" rx="14" :fill="accent"/>
         <text y="55" fill="white" style="font-size:17px">= {{ choice ?? '？' }}</text>
       </g>

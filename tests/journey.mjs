@@ -55,6 +55,7 @@ async function run(width,height,tier,kind){
       assert.equal(await p.locator('[data-mission]:disabled').count(),6)
       await act('[data-mission="1"]')
       await act('[data-go="power"]')
+      await act('[data-tower="power"]')
       for(let i=0;i<3;i++){
         const el=p.locator('[data-kind="'+i+'"]')
         const q=makeQuestion('power',i,Number(await el.getAttribute('data-question')))

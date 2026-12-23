@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { locations, center, W, H, order, type Point } from './places'
 import type {Place} from './math'
 import {pickups, relics, relicData, type WalkTarget, type Expedition} from './treasure'
+import {courses,type Course} from './cloudCourse'
 
 const len=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const routes=order.map(id=>[center,...locations[id].path])
@@ -39,6 +40,7 @@ function route(from:Point,to:Point):Point[] {
 
 type Hooks = {
   paused:()=>boolean; chase:()=>boolean; completed:()=>boolean; costume:()=>number; petLevel:()=>number
+  petHat:()=>Course|'none'
   focus:(x:number)=>void; onReady:()=>void; arrive:(id:Place)=>void; onShade:()=>void;
   moving:(id:Place|null)=>void; caught:()=>void
   expedition:()=>Expedition; visit:(t:WalkTarget)=>void
@@ -53,6 +55,7 @@ export class Island extends Phaser.Scene {
   private pressed=new Set<string>()
   private boy!:Phaser.GameObjects.Image
   private pet!:Phaser.GameObjects.Image
+  private petHat!:Phaser.GameObjects.Image
   private shade!:Phaser.GameObjects.Image
   private petPos:Point=[915,455]
   private ghostPos:Point=[649,420]
@@ -73,12 +76,15 @@ export class Island extends Phaser.Scene {
   private up=(e:KeyboardEvent)=>this.pressed.delete(e.code)
   private blur=()=>this.pressed.clear()
   preload(){
-    for(const key of ['hero','pet','shade']) this.load.svg(key,'./art/'+key+'.svg',{width:180,height:180})
+    for(const key of ['hero','pet','shade',...courses.map(id=>'hat-'+id)]) {
+      this.load.svg(key,'./art/'+key+'.svg',{width:180,height:180})
+    }
   }
   create(){
     this.ink=this.add.graphics()
     this.boy=this.add.image(...this.pos,'hero').setOrigin(.5,.92)
     this.pet=this.add.image(...this.petPos,'pet')
+    this.petHat=this.add.image(...this.petPos,'hat-'+courses[0]).setVisible(false)
     this.shade=this.add.image(...this.ghostPos,'shade').setVisible(false)
     this.fx=this.add.graphics()
     window.addEventListener('keydown',this.down)
@@ -234,11 +240,17 @@ export class Island extends Phaser.Scene {
       for(const i of [1,3,5])fx.fillStyle(0xffeb88).fillCircle(crown[i].x,crown[i].y,4)
     } else fx.fillStyle(0x513521,1).fillTriangle(x-11,y-115-bounce,x+11,y-115-bounce,x,y-101-bounce)
       .fillStyle(0xffdc36,1).fillTriangle(x-8,y-114-bounce,x+8,y-114-bounce,x,y-105-bounce)
-    const petTarget:Point=[x+(this.boy.flipX?76:-76),y-38]
+    const petTarget:Point=[x+(this.boy.flipX?86:-86),y-42]
     this.petPos=scaleDist(this.petPos,petTarget,Math.min(1,dt*7)*len(this.petPos,petTarget))
-    const [px,py]=this.petPos,ps=56+this.hooks.petLevel()*3
-    g.fillStyle(0x49331c,.17).fillEllipse(px,py+36,42,14)
+    const [px,py]=this.petPos,ps=68+this.hooks.petLevel()*3
+    g.fillStyle(0x49331c,.17).fillEllipse(px,py+42,ps*.75,16)
     this.pet.setDisplaySize(ps,ps).setPosition(px,py+Math.sin(4*t)*6).setFlipX(px>x)
+    const hat=this.hooks.petHat()
+    this.petHat.setVisible(hat!=='none')
+    if(hat!=='none'){
+      if(this.petHat.texture.key!=='hat-'+hat)this.petHat.setTexture('hat-'+hat)
+      this.petHat.setDisplaySize(ps,ps).setPosition(px,this.pet.y).setFlipX(this.pet.flipX)
+    }
     if(this.hooks.chase()){
       this.cooldown-=dt
       if(this.cooldown<=0 && !this.steps.length && this.chaseTime===0 && !this.hooks.paused()){

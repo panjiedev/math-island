@@ -16,6 +16,7 @@ export type Question = {
   answer: string
   choices: string[]
   hint: string
+  guide?: [string, string, string]
   explanation: string
   visual: Visual
 }
@@ -95,6 +96,7 @@ const station: Template[] = [
   }
 ]
 
+// 保留灯塔原有的 0–2 号题，旧存档和错题本仍能按原来的种子重建。
 const power: Template[] = [
   r => {
     const a = r(150, 420), b = r(12, 28), c = r(8, 17), total = a + b * c
@@ -125,6 +127,55 @@ const power: Template[] = [
       values: [a, b, c, spare], formula: `${a} × ${b} × ${c} − ${spare}`,
       hint: '连乘时可以换顺序。先凑整百或整千，算出总数后再减去检修的数量。',
       explanation: `(${a} × ${c}) × ${b} = ${total} 块。扣除检修的板，还能用 ${total} − ${spare} = ${total - spare} 块。`
+    }
+  }
+]
+
+export const shortcutStart = 4 // 3 留给影怪口算
+const shortcuts: Template[] = [
+  r => {
+    const pair = r(4,9)*100, a = r(111,pair-111), b = r(127,385), c = pair-a
+    const formula = `${a} + ${b} + ${c}`, total = pair+b
+    const guide: Draft['guide'] = [
+      '三个加数里，哪两个数的个位加起来是 10 或 0？再看看十位，能不能凑成整百？',
+      '用加法交换律换一换位置，再用结合律把好算的两个数放进括号。三个加数都要保留。',
+      `先算首尾，${a} + ${c} = ${pair}。再加上中间的 ${b}，是多少？`
+    ]
+    return {
+      skill:'加法凑整', text:`巧算 ${formula}，灯塔能收到多少格电？`, unit:'格',
+      correct:total, distractors:[total-10,total+100,pair,total+10], values:[a,b,c], formula,
+      labels:[`(${a} + ${c}) + ${b}`,`${pair} + ${b}`],
+      guide, hint:guide[0], explanation:`交换、结合，把首尾凑成整百。(${a} + ${c}) + ${b} = ${pair} + ${b} = ${total} 格。`
+    }
+  },
+  r => {
+    const a = r(735,998), spent = r(3,6)*100, b = r(102,spent-103), c = spent-b
+    const formula = `${a} − ${b} − ${c}`, total = a-spent
+    const guide: Draft['guide'] = [
+      `从 ${a} 格电里先后用掉两笔。能不能把两笔合在一起，只减一次？`,
+      '连续减去两个数，等于减去它们的和。把两个减数放进括号，里面要用加号。',
+      `两次共用掉 ${b} + ${c} = ${spent} 格。想想 ${a} 里面要去掉几个百？`
+    ]
+    return {
+      skill:'连减巧算', text:`巧算 ${formula}，灯塔还剩多少格电？`, unit:'格',
+      correct:total, distractors:[total+10,total+100,a-b+c,total-10], values:[a,b,c], formula,
+      labels:[`${a} − (${b} + ${c})`,`${a} − ${spent}`],
+      guide, hint:guide[0], explanation:`把两次用电合起来减。${a} − (${b} + ${c}) = ${a} − ${spent} = ${total} 格。`
+    }
+  },
+  r => {
+    const a = r(22,89), diff = r(1,3), more = r(0,1) === 1, op = more ? '+' : '−'
+    const b = 100 + (more ? diff : -diff), total = a*b, formula = `${a} × ${b}`
+    const guide: Draft['guide'] = [
+      `${b} 离 100 差几？先想想算 ${a} × 100 会多算还是少算。`,
+      `乘法分配律让两个部分都乘 ${a}。把 ${b} 写成 100 ${op} ${diff}，就能把一道乘法拆成两道。`,
+      `先算 ${a} × 100 = ${a*100}，再${more?'加上少算':'减去多算'}的 ${diff} 个 ${a}。试试 ${a*100} ${op} ${a*diff}。`
+    ]
+    return {
+      skill:'乘法拆整', text:`巧算 ${formula}，灯塔能收到多少格电？`, unit:'格',
+      correct:total,distractors:[a*(200-b),a*100+(b-100),total+10,total-10],values:[a,b],formula,
+      labels:[`${a} × (100 ${op} ${diff})`,`${a*100} ${op} ${a*diff}`],
+      guide,hint:guide[0],explanation:`${a} × (100 ${op} ${diff}) = ${a} × 100 ${op} ${a} × ${diff} = ${a*100} ${op} ${a*diff} = ${total} 格。`
     }
   }
 ]
@@ -364,7 +415,7 @@ function finish(place: Place, kind: number, d: Draft, r: Random): Question {
 }
 
 export function makeQuestion(place: Place, kind: number, seed: number): Question {
-  const template = templates[place]?.[kind]
+  const template = place==='power' && kind>=shortcutStart ? shortcuts[kind-shortcutStart] : templates[place]?.[kind]
   if (!template) throw new RangeError('未知数学题型')
   const r = seeded(seed + 1009 * ids.indexOf(place) + 37 * kind)
   return finish(place, kind, template(r), r)
@@ -419,6 +470,9 @@ export function feedback(q: Question, choice: string): string {
     if (q.kind === 2) return `按这个时间，加上前一段，共行 ${b * c + d * n} 千米。和全程比一比。`
   }
   if (q.place === 'power' && q.kind === 0 && n === (a + b) * c) return '先加后乘会把灯塔原来的电量也重复计算，先看看风机送了多少电。'
+  if (q.place === 'power' && q.kind === 4 && n === a+c) return '首尾已经凑整啦！中间的加数还没加进去。'
+  if (q.place === 'power' && q.kind === 5 && n === a-b+c) return '两次都是用掉电量。算完第一笔后，第二笔也要减掉。'
+  if (q.place === 'power' && q.kind === 6 && n === a*(200-b)) return `${b} 比 100 ${b>100?'大':'小'}，积也要比 ${a} × 100 ${b>100?'大':'小'}。`
   if (q.place === 'mill' && q.kind === 1) return `每家分 ${n} 千克，${b} 家店就要 ${n * b} 千克。和总量一样吗？`
   if (q.place === 'cake' && q.kind === 1) return `${n} 袋加上试吃的饼干，共 ${n * c + b} 克。再和总质量比一比。`
   if (q.place === 'star' && q.kind === 1) return `平均每晚 ${n} 颗，三晚就该有 ${3 * n} 颗。图上的总数是多少？`

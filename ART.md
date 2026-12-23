@@ -24,3 +24,23 @@
 [volcano.png](public/art/volcano.png)
 
 > Cozy volcanic forge island: vibrant orange lava streams flowing beneath basalt pillar cliffs, highlights of lush ruby-red autumn trees and golden grass, patches of jade foliage. Deep teal ocean, steam where lava meets water. Left landmark is a crystal mine entrance framed with timbers and a little rail cart full of shining gold ore. Right landmark is a cute chunky dwarven blacksmith forge building with copper roof, glowing furnace, anvil, pipes and chimney. North is a broad circular flat obsidian platform with a gold stone ring, backed by an epic small glowing volcano and bright orange lava falls to either side. Safe warm tan walkways cross the lava on bridges. Exciting fiery sunset palette, inviting for children.
+
+## 云朵派对
+
+三张天空背景使用内置图像生成工具制作，保留原尺寸，转为 WebP 后放在 `public/art`。以下为每张图使用的共同提示词和各自追加的场景描述。
+
+> Create one finished 2D storybook game background, wide landscape 16:9, for an original children's sky-jumping game. Looking out through the sky high above an ocean of soft billowy clouds. The entire middle 50% of the frame is clear open luminous sky with lovely atmospheric color gradation, only faraway hazy clouds at the bottom. Frame the LEFT and RIGHT edges with charming floating scenery at mid height, and clouds spilling into bottom corners with a feeling of great depth. Beautiful hand-painted anime gouache, bold readable chibi shapes, crisp fine colored outlines, saturated colors, luscious soft modeling, dappled light, sparkling rim lights, magical uplifting mood. Background illustration ONLY. No text, characters, faces, track, foreground platforms, markings, UI, border or watermarks.
+
+[海风草原](public/art/sky-breeze.webp)
+
+> SEA BREEZE MEADOW. Bright turquoise summer sky. On the left a beautiful little red-roofed cream windmill with big white sails on a lush floating green meadow, narrow waterfall flowing into clouds. Wild daisies and yellow flowers, willow trees and an inviting little wooden fence. A little orange and white striped hot air balloon in the distance on the right. Fresh sunlight and cobalt shadows.
+
+[莓果糖谷](public/art/sky-berry.webp)
+
+> BERRY VALLEY. A luminous peach and bubblegum pink sunset, tangerine light. On the left, a delicious floating cake island topped with a beautiful strawberry shortcake cottage with a giant shiny red strawberry on the roof, melty white whipped cream frills. On the right wafer sticks, pink candy trees, twisting candy canes and smaller floating cakes with cherries. Big juicy berries framed by bright mint leaves and white strawberry flowers at the outer corners.
+
+[月光星河](public/art/sky-moon.webp)
+
+> MOON RIVER. A magical deep sapphire blue starlit sky, milky way and a wisp of turquoise aurora, periwinkle and violet moonlit clouds. On the left a beautiful soaring little fantasy observatory tower with midnight blue conical roof with golden finial on a floating island studded with turquoise crystals and a thin waterfall sparkling with reflected moonlight. On the right a large slim glowing golden crescent moon and delicate shooting stars. Dreamy, never scary.
+
+主岛入口的彩虹云在 [PartyBadge.vue](src/PartyBadge.vue) 中用 SVG 绘制。三件头饰采用芽芽的 128 × 128 坐标系，分别保存在 [飞行风镜](public/art/hat-breeze.svg)、[草莓蝴蝶结](public/art/hat-berry.svg) 和 [星月魔法帽](public/art/hat-moon.svg)。[Sprout.vue](src/Sprout.vue) 和主岛的 Phaser 场景使用同一套图层。

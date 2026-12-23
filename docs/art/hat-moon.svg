@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>星月魔法帽</title>
+  <defs>
+    <linearGradient id="velvet" x2=".15" y2="1">
+      <stop stop-color="#cfacff"/><stop offset=".34" stop-color="#9673ff"/><stop offset=".7" stop-color="#6044c8"/><stop offset="1" stop-color="#2e2079"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".28" y2="1">
+      <stop stop-color="#fffad1"/><stop offset=".46" stop-color="#ffed64"/><stop offset="1" stop-color="#ff942c"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x2=".9" y2=".12">
+      <stop stop-color="#ce3476"/><stop offset=".43" stop-color="#ff97ae"/><stop offset="1" stop-color="#d73273"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#362458" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 32Q35 24 35 13C35 4 54 5 89 3Q108 1 111 16Q99 10 91 17L96 32Z" fill="url(#velvet)"/>
+    <path d="M46 16Q54 9 75 8" fill="none" stroke="#e5d2ff" stroke-width="3"/>
+    <path d="M85 20L91 17" stroke="#372683" stroke-width="2"/>
+    <path d="M34 19Q50 27 92 16L98 33L29 39Z" fill="url(#ribbon)"/>
+    <path d="M15 40Q16 32 43 32Q75 32 100 22C114 18 121 25 108 33Q91 44 55 47Q18 52 15 40Z" fill="url(#velvet)"/>
+    <path d="M19 41Q30 47 67 41Q98 36 111 27" fill="none" stroke="url(#gold)" stroke-width="3.5"/>
+    <path d="M25 37L36 36" stroke="#dbbbff" stroke-width="2.6"/>
+    <path d="M63 10C51 27 70 31 77 21C77 37 57 42 49 29C44 18 54 9 63 10Z" fill="url(#gold)" stroke-width="2.8"/>
+    <path d="M53 19Q54 16 57 15" stroke="#fff" fill="none" stroke-width="2.6"/>
+    <path d="M73 7L75 12L80 13L75 15L74 20L71 16L66 15L71 12Z" fill="#fff193" stroke-width="1.4"/>
+    <path d="M109 14L111 33" fill="none" stroke-width="4.6"/>
+    <path d="M109 14L111 33" fill="none" stroke="#ffd751" stroke-width="2"/>
+    <path d="M111 29L115 37L124 38L117 44L119 53L111 48L103 53L105 44L98 38L107 37Z" fill="url(#gold)" stroke-width="2.8"/>
+    <path d="M107 40H110" stroke="#fff"/>
+  </g>
+</svg>
