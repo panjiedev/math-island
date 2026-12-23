@@ -1,8 +1,8 @@
 import type {Save} from './progress.ts'
 
 export const dailyTasks = [
-  {id:'island', name:'海岛热身', goal:3, detail:'完成 3 道委托或换数复练题'},
-  {id:'focus', name:'巧算与纠错', goal:2, detail:'做对 2 道简便运算、复练或冲浪题'},
+  {id:'island', name:'海岛热身', goal:3, detail:'完成 3 道委托、复练或专练题'},
+  {id:'focus', name:'巧算与纠错', goal:2, detail:'做对 2 道简便运算或错题本练习'},
   {id:'sky', name:'飞上云端', goal:3, detail:'在云朵派对完成 3 跳'},
   {id:'solo', name:'独立小能手', goal:5, detail:'不看提示，独立首答正确 5 道题'}
 ] as const

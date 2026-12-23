@@ -7,13 +7,14 @@ import MathArt from './MathArt.vue'
 import type {Mistake, Save} from './progress'
 import type {play} from './sound'
 import {makeRush, practiceList, remaining, startClock, updateClock, type Action, type Duration, type Outcome} from './rush'
+import {sources} from './training'
 
 const props = defineProps<{save:Save}>()
 const emit = defineEmits<{
   back:[]; practice:[mistake:Mistake]; tone:[type:Parameters<typeof play>[0]]; solved:[independent:boolean]
 }>()
 const seed = () => Math.floor(Math.random()*0x100000000)
-const waves = ref(makeRush(props.save.mistakes,seed()))
+const waves = ref(makeRush(sources(props.save),seed()))
 const index = ref(-1)
 const current = computed(() => waves.value[index.value])
 const guide = ref<InstanceType<typeof StepGuide>>()
@@ -46,7 +47,7 @@ function advance() {
   emit('tone','move')
 }
 function replay() {
-  waves.value = makeRush(props.save.mistakes,seed(),waves.value)
+  waves.value = makeRush(sources(props.save),seed(),waves.value)
   index.value = -1
   results.value = []
   toTop()
@@ -149,7 +150,7 @@ onBeforeUnmount(() => {
             <Icon v-if="s===seconds" name="check"/>{{s===60?'标准':'轻松'}}<b>每题 {{s}} 秒</b>
           </button>
         </div>
-        <p class="note">答对可计入每日任务。冲浪不改错题本、正确率、金币、经验和家庭积分。<br>独立完成换数复练才能移出错题。</p>
+        <p class="note">答对可计入每日任务。冲浪不改错题本、正确率、金币、经验和家庭积分。<br>岛上错题可通过换数复练移出，导入的原题由家长保留或移除。</p>
       </div>
       <div class="actions">
         <button class="soft" data-rush-back @click="emit('back')">返回错题本</button>
@@ -191,11 +192,11 @@ onBeforeUnmount(() => {
       <div class="intro">
         <h3>{{stars===3?'三颗星都捞到了！':'冲到岸边啦！'}}</h3>
         <b><Icon name="star"/> 捞到 {{stars}} / 3 颗星　独立答对 {{clean}} / 3</b>
-        <p>选一项换数复练，独立答对就能移出错题。</p>
+        <p>选一项继续练习。导入的原题会保留在错题本里。</p>
       </div>
       <button v-for="row in practice" :key="row.skill" class="review" data-rush-practice
         :data-location="row.source.place" :data-kind="row.source.kind" @click="emit('practice',row.source)">
-        <span>{{row.skill}}<small>捞星 {{row.correct}} / {{row.total}} · 独立答对 {{row.clean}} 次</small></span>换数复练<Icon name="arrow"/>
+        <span>{{row.skill}}<small>捞星 {{row.correct}} / {{row.total}} · 独立答对 {{row.clean}} 次</small></span>{{row.source.importId?'同类专练':'换数复练'}}<Icon name="arrow"/>
       </button>
       <div class="actions">
         <button class="soft" data-rush-back @click="emit('back')">返回错题本</button>

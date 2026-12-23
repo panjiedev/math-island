@@ -25,6 +25,10 @@
 
 > Cozy volcanic forge island: vibrant orange lava streams flowing beneath basalt pillar cliffs, highlights of lush ruby-red autumn trees and golden grass, patches of jade foliage. Deep teal ocean, steam where lava meets water. Left landmark is a crystal mine entrance framed with timbers and a little rail cart full of shining gold ore. Right landmark is a cute chunky dwarven blacksmith forge building with copper roof, glowing furnace, anvil, pipes and chimney. North is a broad circular flat obsidian platform with a gold stone ring, backed by an epic small glowing volcano and bright orange lava falls to either side. Safe warm tan walkways cross the lava on bridges. Exciting fiery sunset palette, inviting for children.
 
+## 主岛传说 · 雷云鲸
+
+[StormWhale.vue](src/StormWhale.vue) 用原创 SVG 绘制鲸鱼、云鬃和闪电角。[StormStage.vue](src/StormStage.vue) 分层绘制海面、灯塔、小船、晴空和彩虹，复用芽芽与当前头饰。道具、鲸的表情和天气随章节与攻防变化。开启系统的「减少动态效果」后，场景切换保留关键画面，取消连续动画。
+
 ## 云朵派对
 
 三张天空背景使用内置图像生成工具制作，保留原尺寸，转为 WebP 后放在 `public/art`。以下为每张图使用的共同提示词和各自追加的场景描述。

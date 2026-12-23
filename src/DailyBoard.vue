@@ -34,6 +34,7 @@ const actions={island:'去委托',sky:'去派对',focus:'去巧算',solo:'去练
     </div>
     <p role="status" class="status">{{upgrade||(available?'有 '+available+' 个宝箱等你打开！':daily.claimed.length===3?'今天的奖励领齐啦！':daily.claimed.length?'奖励已到账，再完成一项可开下一个宝箱！':'每天零点更新，记得当天开宝箱。')}}</p>
     <div class="goals">
+    <slot/>
     <div v-for="task in dailyTasks" :key="task.id" class="day-row" :data-daily-task="task.id"
       :class="{finished:daily.counts[task.id]>=task.goal}">
       <div class="symbol">
@@ -54,7 +55,7 @@ const actions={island:'去委托',sky:'去派对',focus:'去巧算',solo:'去练
       </div>
     </div>
     </div>
-    <p class="note">委托、复练、云朵派对和错题冲浪赛都能积累独立答对的题数。进度按本机日期更新，奖励不含家庭积分。</p>
+    <p class="note">委托、云朵派对和错题本里的所有练习都能积累独立答对的题数。进度按本机日期更新，奖励不含家庭积分。</p>
   </section>
 </template>
 <style scoped>

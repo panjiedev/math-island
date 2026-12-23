@@ -1,18 +1,25 @@
 import {newOcean,restoreOcean,type Ocean} from './ocean.ts'
 import {newParty,restoreParty,type Party} from './party.ts'
 import {newDaily,restoreDaily,type Daily} from './daily.ts'
+import {newTraining,restoreTraining,type Training} from './training.ts'
+import {restoreImports,type ImportedMistake} from './importBook.ts'
+import {freshStorm,restoreStorm,type Storm} from './storm.ts'
+import {isTopic,localQuestion} from './questionSource.ts'
 import {newWallet,restoreWallet,earnPoints,type Wallet} from './rewards.ts'
 import {newJourney,restoreJourney,rankOf,type Journey} from './journey.ts'
 import {newExpedition,restoreExpedition,type Expedition} from './treasure.ts'
-import { ids, makeQuestion, type Place, type Question } from './math.ts'
+import { ids, type Place, type Question } from './math.ts'
 
 export type Attempt = {
   place:Place; kind:number; skill:string; seed:number; first:string; ok:boolean; hint:boolean; tries:number;
   answer:string; text:string; unit:string; ms:number; at:number; review:boolean
 }
-export type Mistake = {place:Place;kind:number;seed:number;skill:string;text:string;answer:string;unit:string;first:string}
+export type Mistake = {place:Place;kind:number;seed:number;skill:string;text:string;answer:string;unit:string;first:string;importId?:string}
 export type PartialQuest={scores:boolean[];coins:number;seed:number;choices:string[];hint:boolean;hintLevel?:number}
 export type Save = {
+  storm:Storm
+  imports:ImportedMistake[]
+  training:Training
   party:Party
   daily:Daily
   ocean:Ocean;wallet:Wallet;syllabus:2; journey:Journey; adventure:Expedition; version:1; coins:number; xp:number; badges:Place[]; records:Attempt[]; mistakes:Mistake[];
@@ -21,7 +28,7 @@ export type Save = {
 }
 export const key='math-island.grade4.v1'
 export function initial():Save {
-  return {daily:newDaily(),party:newParty(),ocean:newOcean(),wallet:newWallet(),syllabus:2,journey:newJourney(),adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
+  return {storm:freshStorm(),imports:[],training:newTraining(),daily:newDaily(),party:newParty(),ocean:newOcean(),wallet:newWallet(),syllabus:2,journey:newJourney(),adventure:newExpedition(),version:1,coins:0,xp:0,badges:[],records:[],mistakes:[],correct:0,count:0,feed:0,
     owned:['basic'],accessory:'basic',sound:true,encounter:true,cleared:0,selfSolve:false,pending:{}}
 }
 export function readSave(raw:string|null):Save {
@@ -29,8 +36,7 @@ export function readSave(raw:string|null):Save {
   const data=JSON.parse(raw)
   if(data?.version!==1 || ![data.records,data.mistakes,data.badges,data.owned].every(Array.isArray)
     || !data.badges.every((id:Place)=>ids.includes(id))
-    || ![...data.mistakes,...data.records].every(r=>r&&ids.includes(r.place)&&
-      ([0,1,2].includes(r.kind)||(r.place==='power'&&[4,5,6].includes(r.kind))))
+    || ![...data.mistakes,...data.records].every(isTopic)
     || ![data.coins,data.xp,data.count,data.correct,data.feed,data.cleared].every(n=>Number.isSafeInteger(n)&&n>=0))
       throw Error('invalid save')
   const pending:Save['pending']={}
@@ -50,7 +56,8 @@ export function readSave(raw:string|null):Save {
     const points=10*n+3*Math.max(0,data.cleared-n)+10*adventure.cycle
     if(points>0)earnPoints(wallet,points,'往期通关积分补发')
   }
-  return {...initial(),...data,pending,daily:restoreDaily(data.daily),syllabus:2,journey:restoreJourney(data.journey),adventure,
+  return {...initial(),...data,pending,storm:restoreStorm(data.storm),imports:restoreImports(data.imports),training:restoreTraining(data.training),
+    daily:restoreDaily(data.daily),syllabus:2,journey:restoreJourney(data.journey),adventure,
     ocean:restoreOcean(data.ocean,data.xp),party:restoreParty(data.party),wallet}
 }
 export const level=(s:Save)=>rankOf(s.xp)
@@ -79,8 +86,8 @@ export function award(s:Save,place:Place) {
 }
 export function variant(m:Mistake,seed:number):{q:Question;seed:number} {
   for(let n=0;n<50;n++) {
-    const q=makeQuestion(m.place,m.kind,seed+n)
+    const q=localQuestion(m,seed+n)
     if(q.text!==m.text && q.answer!==m.answer) return {q,seed:seed+n}
   }
-  return {q:makeQuestion(m.place,m.kind,seed),seed}
+  return {q:localQuestion(m,seed),seed}
 }

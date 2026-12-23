@@ -1,0 +1,101 @@
+.tempest{padding:13px 17px 20px;color:#24395a;--night:#233a67;--purple:#6152ad}
+.theatre{position:relative}
+.storm-stage{border-radius:17px;overflow:hidden}
+.ribbon{position:absolute;left:10px;top:9px;background:#241c59cc;border:1px solid #b4bbff;color:#fff6bc;padding:4px 10px;font-size:13px;border-radius:14px;font-weight:bold}
+.plot{margin:14px 4px 0}
+.reading,.pages{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.pages button{width:32px;height:32px;border-radius:50%;font-size:14px;background:#ebe8ff;color:#443977}
+.pages [aria-pressed=true]{color:white;background:#514198;box-shadow:0 2px #292459}
+.plot h3,.report h3{font-size:21px;color:#423880}
+.plot p,.report p{margin:6px 0 12px}
+.gate,.charm,.lesson,.last{border-radius:14px;background:#eeebfb;padding:10px 14px;font-weight:600}
+.gate{margin-top:13px;font-size:14px}
+.gate p{margin:0 0 6px;font-size:14px}
+.gate div,.charm{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gate progress{accent-color:var(--purple);width:100%;height:13px}
+.gate small{font-size:13px}
+.charm,.last{font-size:14px;color:#006a5c;background:#dff7ee}
+.charm button{white-space:nowrap;padding:6px 8px;border-radius:10px;background:white;border:1px solid #71b7a8}
+.pairs,.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 13px}
+.pairs button,.answers button,.keys button{border:2px solid #a6b8cf;box-shadow:0 3px #95a8be;border-radius:15px;font-size:14px;background:white;min-height:47px;padding:7px 4px}
+.pairs span{display:block;font-size:17px;margin-bottom:2px}
+.pairs button:first-child{background:#fff2d1;border-color:#deac4d;box-shadow:0 3px #c58932;color:#934817}
+.pairs button:last-child{background:#dff6ff;border-color:#59aace;box-shadow:0 3px #3874a8;color:#214b84}
+.moves button[aria-pressed=true]{color:white;box-shadow:0 3px #232b60,inset 0 0 0 2px #fff6b7;background:linear-gradient(#6458bf,#393e94);border-color:#303775}
+.moves span{position:relative}
+.moves button[aria-pressed=true] span:before{content:'✓ ';color:#fff29b}
+.call,.ending,.report{text-align:center}
+.notes,.keys{display:flex;justify-content:center;gap:12px;margin:17px 0}
+.notes i{display:grid;place-items:center;border-radius:50%;width:43px;height:43px;background:#e5e6ee;color:#567;font-size:22px;font-weight:900}
+.notes .lit{background:#047664;color:white}
+.notes .now{background:#ffdb61;color:#713e0c;outline:3px solid #ffc23a;outline-offset:2px}
+.keys button{color:white;font-size:21px;width:28%;max-width:120px;min-height:58px;background:#237d95;border-color:#125775;box-shadow:0 4px #14436c}
+.keys button:nth-child(2){background:#674eae;border-color:#40338c}
+.keys button:last-child{background:#b64d73;border-color:#802a5f}
+.meters,.intent{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600}
+.meters{margin:0 3px 9px}
+.meters div{flex:1}
+.meters>div:last-child{text-align:right}
+.meters .bar{display:block;height:10px;width:100%;margin:4px 0;background:#d3d9e8;border-radius:30px;overflow:hidden}
+.meters i{display:block;height:100%;background:#0aa584;transition:width .35s}
+.meters>div:last-child i{background:#8165d9;margin-left:auto}
+.meters strong{color:#fff5bf;background:var(--night);padding:5px 10px;white-space:nowrap;border-radius:15px}
+.intent{border-radius:12px;color:#264071;background:#e2eafb;padding:7px 10px;margin:8px 0}
+.intent b{white-space:nowrap}
+.intent.danger{background:#ffe6d6;color:#9c3514}
+.battle .storm-stage{height:clamp(130px,23dvh,212px);min-height:0}
+.play h3{font-size:17px;line-height:1.5}
+.play .math-art{width:min(100%,290px);height:auto;margin:5px auto}
+.answers button{font-size:20px;min-height:44px;padding:4px}
+.answers small{font-size:14px}
+.report{margin:12px 0}
+.report strong{display:block;margin:9px;color:#704eb7}
+.ending .lesson{font-size:14px}
+.ending .full{margin-top:3px}
+@media(min-width:600px) and (min-height:551px){
+  .play .math-art{float:left;width:41%;margin:0 14px 6px 0}
+  .play :deep(.steps){clear:both}
+}
+@media(max-width:540px){
+  .tempest{padding:9px 10px 16px}
+  .plot{margin:10px 1px 0}
+  .plot p,.report p{font-size:14px}
+  .plot h3,.report h3{font-size:18px}
+  .pairs,.answers{gap:8px}
+  .pairs button{font-size:12px}
+  .pairs span{font-size:15px}
+  .meters{font-size:13px;gap:5px}
+  .meters strong{padding:4px 6px}
+  .intent{font-size:12px;padding:6px 8px}
+  .battle .storm-stage{height:clamp(118px,18dvh,160px)}
+  .play h3{font-size:16px}
+  .answers button{font-size:17px}
+  .gate,.charm{padding:8px;font-size:13px}
+}
+@media(max-height:550px) and (orientation:landscape){
+  .tempest{display:grid;grid-template-columns:40% 1fr;gap:14px;padding:7px 13px 11px}
+  .theatre{position:sticky;top:8px;align-self:start}
+  .storm-stage,.battle .storm-stage{min-height:0;height:clamp(104px,35dvh,165px)}
+  .meters,.intent{font-size:12px;gap:5px}
+  .meters strong{padding:3px 5px}
+  .intent{flex-wrap:wrap;padding:6px}
+  .plot{margin:0}
+  .plot p,.report p,.plot b{font-size:13px;line-height:1.4;margin:5px 0}
+  .plot h3,.report h3,.play h3{font-size:15px}
+  .answers,.moves{margin:5px 0 8px;gap:6px}
+  .answers button,.pairs button{font-size:12px;padding:3px;min-height:37px}
+  .answers button,.pairs span{font-size:15px}
+  .play .math-art{float:left;width:41%;margin:0 10px 5px 0}
+  .play :deep(.steps){clear:both}
+  .plot .pairs{margin:6px 0}
+  .gate{margin-top:8px}
+  .charm,.gate{font-size:12px;padding:6px}
+  .full{margin-top:8px;min-height:37px}
+}
+@media(max-height:550px) and (max-width:720px) and (orientation:landscape){
+  .play .math-art{float:none;width:100%;max-height:75px;margin:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  .ending,.last{animation:arrival .5s both}
+  @keyframes arrival{from{opacity:0;translate:0 10px}}
+}

@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import {computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick} from 'vue'
 import {type Question, type Place, makeQuestion, feedback, sprint, shortcutStart} from './math'
+import {drawQuestion,localQuestion,type Topic} from './questionSource'
+import {type ImportedMistake} from './importBook'
+import {sameTopic,refreshTraining,progressOf,trainingGoal,train} from './training'
+import {chapter,unlocked} from './storm'
+import ReviewBook from './ReviewBook.vue'
+import TrainingList from './TrainingList.vue'
+import ImportBook from './ImportBook.vue'
+import StormQuest from './StormQuest.vue'
+import StormWhale from './StormWhale.vue'
 import {locations,order} from './places'
 import {initial, level, key, readSave, answer, award, variant, type Mistake, type Save} from './progress'
 import MapView from './MapView.vue'
@@ -38,8 +47,8 @@ import {recordDaily,refreshDay,unclaimed,claimDaily,type DailyTask} from './dail
 import DailyBoard from './DailyBoard.vue'
 import DayIcon from './DayIcon.vue'
 
-type Panel='map'|'quiz'|'quests'|'help'|'reviews'|'log'|'pet'|'result'|'atlas'|'mirror'|'ship'|'found'|'chest'|'book'|'balloon'|'event'|'prize'|'party'|'rush'|'daily'
-type Mode='quest'|'review'|'sprint'
+type Panel='map'|'quiz'|'quests'|'help'|'reviews'|'log'|'pet'|'result'|'atlas'|'mirror'|'ship'|'found'|'chest'|'book'|'balloon'|'event'|'prize'|'party'|'rush'|'daily'|'storm'|'import'|'preparing'
+type Mode='quest'|'review'|'sprint'|'training'
 const warning=ref('')
 let lastSave:string|null=null
 function load(){
@@ -126,6 +135,22 @@ function stopHunt(){
 }
 function board(){map.value?.home();open('atlas')}
 function party(){map.value?.home();tone('move');open('party')}
+function story(){map.value?.home();tone('move');open('storm')}
+const stormReady=computed(()=>unlocked(s))
+const stormTitle=computed(()=>s.storm.turn?'继续对战':s.storm.wins?'守护鲸':stormReady.value?'主岛首领':'鲸歌奇遇')
+const bookSize=computed(()=>s.mistakes.length+s.imports.length)
+const added=ref(0)
+function addImports(items:ImportedMistake[]){
+  s.imports.unshift(...items)
+  persist();tone('get')
+  open('reviews')
+  added.value=items.length
+}
+function removeImport(id:string){
+  s.imports=s.imports.filter(m=>m.id!==id)
+  added.value=0
+  persist()
+}
 const headwear:Hat[]=['none',...courses]
 const quest=computed(()=>locations[active.value])
 const done=computed(()=>s.badges.length)
@@ -209,6 +234,7 @@ function land(){
 let remaining=5+Math.floor(Math.random()*5)
 function tickEvent(){
   refreshDay(s)
+  refreshTraining(s,s.daily.day)
   if(document.hidden||world.value||!ready.value||panel.value!=='map'||moving.value||s.adventure.hunting||
      !s.journey.enabled||s.journey.active||notice.value)return
   if(--remaining<=0)drawEvent(s.journey)
@@ -236,6 +262,8 @@ function helped(){
     note:'岛民们谢谢你！已经帮忙 '+s.journey.helped+' 次，遇见 '+s.journey.seen.length+' 种奇遇。'})
 }
 function open(page:Panel){
+  if(page==='reviews')added.value=0
+  if(page==='reviews'||page==='daily')refreshTraining(s)
   panel.value=page;notice.value=''
   nextTick(()=>{
     const el=modal.value
@@ -245,7 +273,8 @@ function open(page:Panel){
   })
 }
 function close(){
-  if(panel.value==='rush'){open('reviews');return}
+  if(panel.value==='preparing'||(panel.value==='quiz'&&mode.value==='training')){endPractice();return}
+  if(panel.value==='rush'||panel.value==='import'){open('reviews');return}
   if(panel.value==='balloon'){showBook();return}
   if(['prize','result','found','chest'].includes(panel.value))upgrade.value=''
   if(['mirror','ship','chest','found'].includes(panel.value))map.value?.home()
@@ -317,7 +346,7 @@ function enter(id:Place,shortcut=id==='power'&&(!pending.power||!!pending.shortc
   const p=pending[questKey.value]
   total.value=p?.coins??0;scores.value=p?.scores.slice()??[];step.value=scores.value.length
   const n=p?.seed??randomSeed()
-  ask(makeQuestion(id,step.value+(shortMode.value?shortcutStart:0),n),n)
+  ask(localQuestion({place:id,kind:step.value+(shortMode.value?shortcutStart:0)},n),n)
   if(p){
     choices.value=p.choices.slice()
     if(p.hint)hintLevel.value=p.hintLevel===2||p.hintLevel===3?p.hintLevel:1
@@ -325,9 +354,36 @@ function enter(id:Place,shortcut=id==='power'&&(!pending.power||!!pending.shortc
   remember()
 }
 function retry(m:Mistake){
+  if(m.importId){practice(m);return}
   active.value=m.place;mode.value='review'
   const v=variant(m,randomSeed())
   ask(v.q,v.seed)
+}
+let practiceOrigin:'daily'|'reviews'='reviews'
+let preparing:AbortController|undefined
+const prepareError=ref('')
+const trainingScore=computed(()=>progressOf(s,prompt.value))
+const gotStar=computed(()=>correct.value&&choices.value.length===1&&!hint.value)
+function endPractice(){
+  preparing?.abort()
+  open(practiceOrigin)
+}
+async function practice(topic:Topic){
+  if(panel.value!=='quiz')practiceOrigin=panel.value==='daily'?'daily':'reviews'
+  preparing?.abort()
+  const controller=preparing=new AbortController()
+  const avoid=[...s.imports,...s.mistakes].filter(m=>sameTopic(topic,m)).map(m=>m.text)
+  prepareError.value=''
+  open('preparing')
+  try{
+    const n=randomSeed()
+    const {q,seed:actualSeed}=await drawQuestion({topic,seed:n,avoid:[...avoid,...s.training.recent],signal:controller.signal})
+    if(controller.signal.aborted)return
+    mode.value='training';active.value=q.place
+    ask(q,actualSeed)
+  }catch{
+    if(!controller.signal.aborted)prepareError.value='暂时没能换出新题，回去换一组试试吧。'
+  }
 }
 function attack(){
   const n=randomSeed()
@@ -341,7 +397,12 @@ function select(value:string){
   choices.value.push(value)
   if(q.answer!==value){tone('error');remember();return}
   const first=choices.value[0]!,ok=first===value
-  if(mode.value==='sprint'){
+  if(mode.value==='training'){
+    reward.value=train(s,q,ok&&!hint.value)?10:0
+    s.training.recent.push(q.text)
+    s.training.recent=s.training.recent.slice(-10)
+    tone(reward.value?'win':'correct')
+  }else if(mode.value==='sprint'){
     reward.value=ok?12:5;s.coins+=reward.value;s.xp+=8
   }else{
     reward.value=answer(s,{place:q.place,kind:q.kind,skill:q.skill,seed:seed.value,first,ok,hint:hint.value,
@@ -364,18 +425,24 @@ function select(value:string){
 }
 function advance(){
   if(!correct.value)return
+  if(mode.value==='training'){
+    if(trainingScore.value<trainingGoal)practice(prompt.value)
+    else endPractice()
+    return
+  }
   if(mode.value==='review'){open('reviews');return}
   if(mode.value==='sprint'){close();toast('护盾已开启，影怪逃走啦！');return}
   if(step.value<2)enter(active.value,shortMode.value)
   else {open('result');tone('win')}
 }
 const title=computed(()=>({
+  storm:'主岛传说 · 雷云鲸',import:'导入错题',preparing:'错题专练',
   party:'云朵派对',rush:'错题冲浪赛',daily:'每日任务',
   book:'成长任务',event:event.value?'奇遇 · '+eventInfo[event.value.id].name:'海岛奇遇',
   balloon:'热气球救援 · '+currentMission.value.name,prize:'冒险成功！',
   atlas:'海岛寻宝',mirror:'镜光迷阵',ship:'潮汐航线',found:'找到钥匙啦！',chest:'宝箱开启！',
   help:'冒险指南',log:'学习报告',reviews:'错题本',pet:'我的伙伴',quests:'海岛委托',
-  quiz:mode.value==='sprint'?'影怪出没':mode.value==='review'?'换数复练':quest.value.name,
+  quiz:mode.value==='training'?'错题专练':mode.value==='sprint'?'影怪出没':mode.value==='review'?'换数复练':quest.value.name,
   map:'数学冒险岛',result:done.value===8&&justWon.value?'灯塔点亮啦！':quest.value.name+' · 委托完成'
 }[panel.value]))
 const report=computed(()=>order.map(id=>{
@@ -413,6 +480,9 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
  <button data-daily class="journey-link daily-link" @click="showDaily">
    <DayIcon class="quest-art"/>每日任务<b v-if="dailyReady">{{dailyReady}}</b>
  </button>
+ <button data-storm class="journey-link storm-link" :class="{awaken:stormReady}" @click="story" :aria-label="stormTitle+' · 主岛 BOSS 雷云鲸'">
+   <StormWhale :happy="!!s.storm.wins" :sleeping="!stormReady"/>{{stormTitle}}<b v-if="stormReady&&!s.storm.wins">!</b>
+ </button>
  <nav class="top-right">
    <button class="purse" aria-label="金币与装扮" @click="open('pet')"><Icon name="coin"/>{{s.coins}}<i>+</i></button>
    <button class="round" :aria-label="s.sound?'关闭音效':'打开音效'" @click="toggleSound"><Icon :name="s.sound?'on':'off'"/></button>
@@ -430,7 +500,7 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
  <button class="party-link" data-party @click="party"><PartyBadge/>云朵派对</button>
  <nav class="tools">
   <button data-shop-open @click="voyage('shop')"><span><RewardArt type="gift"/></span>兑换<i v-if="s.wallet.balance">{{s.wallet.balance}}</i></button>
-  <button data-reviews @click="open('reviews')"><span><Icon name="book"/><i v-if="s.mistakes.length">{{s.mistakes.length}}</i></span>错题本</button>
+  <button data-reviews @click="open('reviews')"><span><Icon name="book"/><i v-if="bookSize">{{bookSize}}</i></span>错题本</button>
   <button data-buddy @click="open('pet')"><span><Sprout :hat="s.party.hat" aria-hidden="true"/></span>伙伴</button>
   <button @click="open('log')"><span><Icon name="log"/></span>报告</button>
  </nav>
@@ -438,7 +508,7 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
  </div>
  <World v-if="world" :start="world" :save="s" :warning="warning" @home="returnToTown" @ping="tone('move')" @win="tone('win')"/>
  <div v-if="warning" class="warn">{{warning}}</div>
- <dialog ref="modal" aria-labelledby="panel-title" @cancel.prevent="close" tabindex="-1" :class="{testing:panel==='quiz',celebrate:panel==='result',sky:panel==='party',surf:panel==='rush',day:panel==='daily'}">
+ <dialog ref="modal" aria-labelledby="panel-title" @cancel.prevent="close" tabindex="-1" :class="{testing:panel==='quiz',celebrate:panel==='result',sky:panel==='party',surf:panel==='rush',day:panel==='daily',storm:panel==='storm'}">
   <template v-if="panel!=='map'">
    <div :class="panel==='party'?'sky-close':'panel-title'">
     <h2 id="panel-title">{{title}}</h2>
@@ -446,7 +516,14 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
    </div>
    <CloudParty v-if="panel==='party'" :save="s" @leave="close" @tone="tone" @wardrobe="open('pet')" @jump="recordDaily(s,'sky',$event)"/>
    <ReviewRush v-else-if="panel==='rush'" :save="s" @back="open('reviews')" @tone="tone" @practice="retry" @solved="recordDaily(s,'rush',$event)"/>
-   <DailyBoard v-else-if="panel==='daily'" :daily="s.daily" :mistakes="s.mistakes.length" :upgrade="upgrade" @go="doDaily" @claim="takeDaily"/>
+   <StormQuest v-else-if="panel==='storm'" :save="s" @leave="close" @tone="tone" @quest="open('quests')"/>
+   <DailyBoard v-else-if="panel==='daily'" :daily="s.daily" :mistakes="bookSize" :upgrade="upgrade" @go="doDaily" @claim="takeDaily">
+     <TrainingList :save="s" @practice="practice"/>
+   </DailyBoard>
+   <ImportBook v-else-if="panel==='import'" :existing="s.imports" @add="addImports" @back="open('reviews')"/>
+   <section v-else-if="panel==='preparing'" role="status"><p>{{prepareError||'芽芽正在准备同类新题…'}}</p>
+     <button class="soft full" @click="endPractice">返回</button>
+   </section>
    <JourneyBook v-else-if="panel==='book'" :save="s" :rank="rank" @choose="chooseMission" @event="joinEvent" @chart="voyage('chart')"/>
    <section v-else-if="panel==='balloon'&&currentMission.tier" class="mini">
     <BalloonPuzzle :tier="currentMission.tier" :seed="flightSeed" @ping="tone('move')" @solved="land"/>
@@ -500,7 +577,7 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
       <button data-tower="shortcut" :aria-pressed="shortMode" @click="!shortMode&&enter('power',true)">简便运算</button>
       <button data-tower="power" :aria-pressed="!shortMode" @click="shortMode&&enter('power',false)">电站应用题</button>
     </div>
-    <div class="task-head"><b>{{prompt.skill}}</b><span v-if="mode==='quest'">{{step+1}} / 3</span><span v-if="mode==='sprint'">口算挑战</span><button v-else-if="!correct" class="change" @click="switchManual">{{useManual?'看选项':prompt.place==='dock'?'动手装箱':'自己填答'}} ⇄</button></div>
+    <div class="task-head"><b>{{prompt.skill}}</b><span v-if="mode==='quest'">{{step+1}} / 3</span><span v-if="mode==='training'" data-tally>★ {{trainingScore}} / {{trainingGoal}}</span><span v-if="mode==='sprint'">口算挑战</span><button v-else-if="!correct" class="change" @click="switchManual">{{useManual?'看选项':prompt.place==='dock'?'动手装箱':'自己填答'}} ⇄</button></div>
     <div class="diagram"><MathArt :can-pack="atShip&&!correct" @pack="n=>{if(atShip&&!correct) boxes=n}" :q="prompt" :choice="preview" :hint-level="guide?.current??hintLevel" :preview="atShip&&!picked||atShip&&preview!==picked" /></div>
     <div class="question"><h3>{{prompt.text}}</h3></div>
     <form v-if="useManual" class="manual" @submit.prevent="submitManual">
@@ -520,13 +597,13 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
     </div>
     <div aria-live="polite" class="respond" :class="{ok:correct,miss:picked&&!correct,guided:hint&&!correct}">
       <template v-if="correct">
-       <div><b>答对啦！ +{{reward}} 金币</b>　{{prompt.explanation}}
+       <div><b v-if="mode==='training'">{{gotStar?'独立答对！':'算出来啦！再独立试一次吧。'}}{{reward?'今日专练 +10 金币':''}}</b><b v-else>答对啦！ +{{reward}} 金币</b>　{{prompt.explanation}}
        <strong v-if="mode==='review'">{{hint||choices.length>1?' 已保留，稍后再试。':' 已从错题本移出！'}}</strong></div>
-       <button class="primary" data-next @click="advance">{{mode!=='quest'?'完成':step<2?'下一题':'领取星徽'}} <Icon name="arrow"/></button>
+       <button class="primary" data-next @click="advance">{{mode==='training'&&trainingScore<trainingGoal?'再试一题':mode!=='quest'?'完成':step<2?'下一题':'领取星徽'}} <Icon name="arrow"/></button>
       </template>
       <template v-else>
        <div v-if="picked&&(!hint||feedback(prompt,picked)!==prompt.hint)" class="retry-message"><b>再试试</b>　{{feedback(prompt,picked)}}</div>
-       <div v-else-if="!hint" class="quiet">{{mode==='sprint'?'不要急，算对就能赶走影怪。':atShip?'点船上的数字选数量，也可以按加减键。':mode==='review'?'换了新数字，再独立试一次吧。':quest.intro}}</div>
+       <div v-else-if="!hint" class="quiet">{{mode==='sprint'?'不要急，算对就能赶走影怪。':atShip?'点船上的数字选数量，也可以按加减键。':mode==='training'?'独立首答正确点亮一颗星，换题也能继续集星。':mode==='review'?'换了新数字，再独立试一次吧。':quest.intro}}</div>
        <StepGuide ref="guide" :q="prompt" :level="hintLevel" @next="showHint"/>
       </template>
     </div>
@@ -549,6 +626,9 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
      <p>独立首答正确 {{scores.filter(Boolean).length}} / 3　 ·　共获得 {{total}} 金币</p>
      <button class="credit-link" data-points @click="voyage('shop')"><RewardArt type="medal"/>+{{justWon?10:3}} 通关积分 · 去兑换 ›</button>
      <div class="constellation"><Icon v-for="i in 8" :key="i" name="star" :class="{empty:i>done}"/></div>
+     <button v-if="!s.storm.wins" class="mission-invite story-invite" data-story-invite @click="story">
+       <StormWhale/>{{stormReady?'听到鲸歌了！挑战主岛 BOSS':['海螺里有一阵歌声，去听听','是谁寄来的小纸船？','雷声里藏着什么秘密？'][chapter(s)]}}<Icon name="arrow"/>
+     </button>
      <p v-if="s.mistakes.length" class="quiet">有 {{s.mistakes.length}} 个知识点可以在错题本中换数复练。</p>
      <button v-if="dailyReady" class="mission-invite" data-day-prize @click="showDaily"><DayIcon class="quest-art"/>每日任务 · 可开 {{dailyReady}} 个宝箱<Icon name="arrow"/></button>
      <button v-if="available||upgrade" class="mission-invite" data-book @click="showBook">
@@ -559,19 +639,8 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
      <button v-if="closest" class="primary" @click="go(closest)">去{{locations[closest].name}}<Icon name="arrow"/></button>
      <button v-else class="primary" @click="map?.home();open('log')">查看报告</button></div>
    </section>
-   <section v-else-if="panel==='reviews'">
-    <button v-if="s.mistakes.length" class="rush-entry" data-rush @click="open('rush')">
-     <Sprout :hat="s.party.hat" aria-hidden="true"/><span>错题冲浪赛<small>从错题里换数出题，限时冲过 3 道浪！</small></span><Icon name="arrow"/>
-    </button>
-    <p class="summary">答错或看过提示的知识点会留在这里。换一组数字，独立一次答对就能移出。</p>
-    <div class="empty-state" v-if="!s.mistakes.length"><img src="/art/pet.svg" alt=""><h3>没有待复练的题啦！</h3>
-    <p class="quiet">有需要复练的题时，就能来这里参加限时的「错题冲浪赛」。</p>
-    <button class="primary" @click="open('quests')">去接委托</button></div>
-    <div v-for="m in s.mistakes" :key="m.place+m.kind" class="entry">
-     <b>{{locations[m.place].name}} · {{m.skill}}</b>
-     <p>{{m.text}}</p><div class="split"><small>首次选择 {{m.first}}{{m.unit}}　正确答案 {{m.answer}}{{m.unit}}</small><button class="soft" data-retry @click="retry(m)">换数复练</button></div>
-    </div>
-   </section>
+   <ReviewBook v-else-if="panel==='reviews'" :save="s" :added="added" @import="open('import')" @remove="removeImport"
+     @practice="practice" @retry="retry" @rush="open('rush')" @quests="open('quests')"/>
    <section v-else-if="panel==='log'">
      <div class="metrics"><span><strong>{{s.count}}</strong>完成题目</span><span><strong>{{s.count?Math.round(s.correct/s.count*100)+'%':'—'}}</strong>首答正确率</span><span><strong>{{done}} / 8</strong>海岛星徽</span></div>
      <div class="stats"><small>知识点</small><small>完成</small><small>首答正确</small><small>看提示</small></div>
@@ -602,9 +671,11 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
    <section v-else-if="panel==='help'" class="guide">
     <div class="split"><img src="/art/hero.svg" alt=""><div><h3>欢迎来到数学冒险岛</h3><p>小探险家，和芽芽一起收集 8 枚星徽，为海船点亮灯塔吧！</p></div></div>
     <p><b>探索</b>　点击建筑或左下角的海岛委托，角色会沿路前往。竖屏左右滑动查看小岛。键盘可用方向键或 WASD 移动，按住 Shift 加速。</p>
+    <p><b>主岛传说</b>　点小鲸鱼选一件出海道具。集齐 8 枚星徽或累计获得 80 积分，跟着鲸歌敲响航标。看清雷云鲸的下一招，再选择进攻或护盾。关闭后可以接着打。</p>
+    <p><b>导入错题</b>　在错题本手填或批量导入原题，确认知识点。每日专练会生成同类新题，任选一组独立首答正确两次，另得 10 金币。导入原题只存在当前浏览器。</p>
     <p><b>云朵派对</b>　点数字云起跳，飞起来后点星星或左右滑动接星。键盘可按 1、2、3 选道。开启「星星等我」就能慢慢接。每条主题赛道跳完 5 次，首次通关就送芽芽一件头饰。还可以造一条赛道给家人玩！</p>
     <p><b>远航</b>　2 级解锁珊瑚岛，5 级解锁极光岛，8 级解锁熔岩岛。按左右方向键或点击地标探索，完成两处任务后按上键或点 BOSS 发起挑战。</p>
-    <p><b>积分</b>　完成主岛委托、寻宝开箱、打败 BOSS 都能赚积分。「兑换」中的实物由家长准备并线下发放，请在同一设备和浏览器中申请及确认。</p>
+    <p><b>积分</b>　完成主岛委托、寻宝开箱、打败远航岛屿的 BOSS 都能赚积分。「兑换」中的实物由家长准备并线下发放，请在同一设备和浏览器中申请及确认。</p>
     <p><b>成长</b>　每 100 经验升一级。点「成长任务」看目标、领奖。升到 2、4、6 级可以参加热气球救援，赢得新装扮。</p>
     <p><b>每日任务</b>　每天完成 1、2、3 项任务，各能开一个宝箱。四项任选三项就能拿齐奖励。当天记得点宝箱领取，第二天零点重置。</p>
     <p><b>简便运算塔</b>　去岛北的灯塔练加法凑整、连减、乘法拆整。切换到「电站应用题」练原来的三道题。两组题分别存进度，共用一枚星徽。</p>
@@ -624,6 +695,35 @@ onBeforeUnmount(()=>{window.removeEventListener('keydown',keys);clearTimeout(not
 </main>
 </template>
 <style>
+dialog.storm{width:min(710px,100% - 20px);border-color:#253863}
+dialog.storm .panel-title{background:linear-gradient(130deg,#253466,#544798);box-shadow:inset 0 2px #9384d4}
+.journey-link.storm-link{left:auto;right:var(--right);top:calc(var(--top) + 153px);background:linear-gradient(#ecf8ff,#b6c9ff);color:#292556;box-shadow:0 4px #2d305e,inset 0 0 0 2px #f5fffe}
+.storm-link.awaken{background:linear-gradient(#655bb4,#392f85);color:white}
+.storm-link .storm-whale{position:absolute;width:68px;left:-23px;bottom:-5px;filter:drop-shadow(0 2px #12144533)}
+.story-invite .storm-whale{width:53px}
+@media(max-width:990px),(max-height:580px){
+  .journey-link.storm-link{top:calc(var(--top) + 134px)}
+  .storm-link .storm-whale{width:56px;left:-20px}
+}
+@media(max-width:825px) and (min-height:541px){
+  .journey-link.storm-link{left:50%;right:auto;transform:translateX(-50%);top:calc(var(--top) + 133px)}
+}
+@media(max-width:620px) and (orientation:portrait){
+  .journey-link.storm-link{top:calc(var(--top) + 125px)}
+  .storm-link .storm-whale{width:46px;left:-15px;bottom:-2px}
+}
+@media(max-width:375px){
+  .journey-link.storm-link{top:calc(var(--top) + 107px);height:31px}
+  .storm-link .storm-whale{width:39px;left:-12px}
+}
+@media(max-width:825px) and (max-height:765px) and (orientation:portrait){
+  .journey-link.storm-link{top:32dvh;left:50%;right:auto;transform:translateX(-50%)}
+}
+@media(max-height:540px) and (orientation:landscape){
+  dialog.storm{width:min(870px,98%);max-width:none}
+  .journey-link.storm-link{top:calc(var(--top) + 99px)}
+  .storm-link .storm-whale{width:44px;left:-15px}
+}
 dialog.surf{width:min(680px,100% - 20px)}
 .journey-link.daily-link{top:calc(var(--top) + 153px);background:linear-gradient(#fff8da,#ffcc85);color:#613811}
 @media(max-width:990px),(max-height:580px){
